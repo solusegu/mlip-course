@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Appendices · MLIP four-week course</title>
+<meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html">Week 1</a><a href="week-2.html">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html" class="on" aria-current="page">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<main>
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><span aria-current="page">Appendices</span></div></nav><section id="appendix" class="mband appx"><div class="mwrap">
+<h1 class="pageh" style="font:500 clamp(28px,3.4vw,40px)/1.1 Spectral,Georgia,serif;margin:0 0 6px">Appendices</h1>
+<p class="note" style="margin:0 0 10px">Reference material for the whole course. Sizes and levels of theory come from each paper; parameter counts marked "computed" were measured for this course.</p>
+<nav class="jump" style="margin-top:14px" aria-label="Appendices"><a href="appendices.html#appx-a">A. Training data sets</a><a href="appendices.html#appx-b">B. Foundation models used in this course</a><a href="appendices.html#appx-c">C. Software</a><a href="appendices.html#appx-d">D. Constants and conversions</a><a href="appendices.html#appx-e">E. Glossary</a><a href="appendices.html#appx-f">F. Further resources</a></nav>
+
+<h3 id="appx-a">A. Training data sets</h3>
+<div class="scroll"><table class="t"><thead><tr><th>Data set</th><th class="n">Size</th><th>Level of theory</th><th>Domain</th><th>Reference</th></tr></thead><tbody>
+<tr><td>QM9</td><td class="n">133,885 molecules</td><td>B3LYP/6-31G(2df,p)</td><td>small organics, equilibrium only</td><td><a href="https://doi.org/10.1038/sdata.2014.22">Ramakrishnan 2014</a></td></tr>
+<tr><td>MD17 / rMD17</td><td class="n">3.6 M / 1.0 M frames</td><td>PBE+vdW-TS / PBE/def2-SVP</td><td>AIMD of small molecules</td><td><a href="https://doi.org/10.1126/sciadv.1603015">Chmiela 2017</a> · <a href="https://doi.org/10.1088/2632-2153/abba6f">Christensen 2020</a></td></tr>
+<tr><td>ANI-1x / ANI-1ccx</td><td class="n">≈5 M / ≈0.5 M</td><td>ωB97X/6-31G(d) / CCSD(T)*/CBS</td><td>CHNO organics, active learning</td><td><a href="https://doi.org/10.1038/s41597-020-0473-z">Smith 2020</a></td></tr>
+<tr><td>SPICE 2</td><td class="n">2,008,628</td><td>ωB97M-D3(BJ)/def2-TZVPPD</td><td>drug-like molecules, peptides, ions</td><td><a href="https://doi.org/10.1021/acs.jctc.4c00794">Eastman 2024</a></td></tr>
+<tr><td>Transition1x</td><td class="n">9.6 M</td><td>ωB97X/6-31G(d)</td><td>reaction paths, 10k reactions</td><td><a href="https://doi.org/10.1038/s41597-022-01870-w">Schreiner 2022</a></td></tr>
+<tr><td>OMol25</td><td class="n">&gt;100 M</td><td>ωB97M-V/def2-TZVPD</td><td>molecules, complexes, electrolytes; 83 elements</td><td><a href="https://arxiv.org/abs/2505.08762">Levine 2025</a></td></tr>
+<tr><td>MPtrj</td><td class="n">1,580,395</td><td>PBE / PBE+U</td><td>inorganic relaxation trajectories</td><td><a href="https://doi.org/10.1038/s42256-023-00716-3">Deng 2023</a></td></tr>
+<tr><td>Alexandria</td><td class="n">&gt;5 M</td><td>PBE (and others)</td><td>inorganic 3D, 2D, 1D</td><td><a href="https://doi.org/10.1016/j.mtphys.2024.101560">Schmidt 2024</a></td></tr>
+<tr><td>OMat24</td><td class="n">118 M</td><td>PBE / PBE+U</td><td>inorganic, off-equilibrium</td><td><a href="https://doi.org/10.1038/s43588-026-00996-w">Barroso-Luque 2026</a></td></tr>
+<tr><td>MatPES</td><td class="n">434,712 + 387,897</td><td>PBE + r²SCAN</td><td>inorganic, sampled from MD</td><td><a href="https://arxiv.org/abs/2503.04070">Kaplan 2025</a></td></tr>
+<tr><td>MAD</td><td class="n">95,595</td><td>PBEsol</td><td>bulk, surfaces, clusters, molecular crystals</td><td><a href="https://doi.org/10.1038/s41597-025-06109-y">Mazitov 2025</a></td></tr>
+<tr><td>OC20</td><td class="n">265 M single points</td><td>RPBE</td><td>adsorbates on surfaces</td><td><a href="https://doi.org/10.1021/acscatal.0c04525">Chanussot 2021</a></td></tr>
+<tr><td>OC22</td><td class="n">9.85 M single points</td><td>PBE+U</td><td>oxide electrocatalysts</td><td><a href="https://doi.org/10.1021/acscatal.2c05426">Tran 2023</a></td></tr>
+<tr><td>OC25</td><td class="n">7.8 M</td><td>RPBE+D3</td><td>solid–liquid interfaces</td><td><a href="https://arxiv.org/abs/2509.17862">Sahoo 2025</a></td></tr>
+<tr><td>ODAC23</td><td class="n">&gt;38 M</td><td>PBE+D3</td><td>MOFs for direct air capture</td><td><a href="https://doi.org/10.1021/acscentsci.3c01629">Sriram 2024</a></td></tr>
+</tbody></table></div>
+
+<h3 id="appx-b">B. Foundation models used in this course</h3>
+<div class="scroll"><table class="t"><thead><tr><th>Model</th><th>Architecture</th><th>Training data, level</th><th class="n">Parameters</th><th>Code</th></tr></thead><tbody>
+<tr><td>MACE-MP-0 (small / medium / large)</td><td>MACE</td><td>MPtrj, PBE/PBE+U</td><td class="n">3.85 / 4.69 / 15.8 M (computed)</td><td><code>mace-torch</code></td></tr>
+<tr><td>MACE-MPA-0 medium</td><td>MACE</td><td>MPtrj + Alexandria subset, PBE</td><td class="n">9.06 M (computed)</td><td><code>mace-torch</code></td></tr>
+<tr><td>MACE-OFF23</td><td>MACE</td><td>SPICE subset, ωB97M-D3(BJ); 10 elements, neutral</td><td>—</td><td><code>mace-torch</code></td></tr>
+<tr><td>SevenNet-0</td><td>NequIP-based</td><td>MPtrj, PBE/PBE+U</td><td class="n">842,623 (computed)</td><td><code>sevenn</code></td></tr>
+<tr><td>CHGNet</td><td>graph network with magnetic moments</td><td>MPtrj</td><td class="n">400,438</td><td><code>chgnet</code></td></tr>
+<tr><td>UMA-S 1.2.1 / UMA-M 1.1</td><td>eSEN + mixture of linear experts</td><td>≈500 M structures; task picks the level</td><td class="n">6.6 M / 50 M active</td><td><code>fairchem-core</code></td></tr>
+<tr><td>ANI-2x</td><td>Behler–Parrinello type</td><td>ωB97X/6-31G(d); H C N O S F Cl, neutral</td><td>—</td><td><code>torchani</code></td></tr>
+<tr><td>AIMNet2</td><td>message passing + Coulomb + D3</td><td>ωB97M-D3; 14 elements, charged</td><td>—</td><td><code>aimnet2</code></td></tr>
+<tr><td>PET-MAD</td><td>point-edge transformer</td><td>MAD, PBEsol</td><td>—</td><td><a href="https://doi.org/10.1038/s41467-025-65662-7">Mazitov 2025</a></td></tr>
+</tbody></table></div>
+
+<h3 id="appx-c">C. Software</h3>
+<div class="scroll"><table class="t"><thead><tr><th>Task</th><th>Tools</th></tr></thead><tbody>
+<tr><td>Structures, calculators, NEB, small MD</td><td>ASE, pymatgen</td></tr>
+<tr><td>Training</td><td>mace-torch, nequip and allegro, DeePMD-kit, fairchem, SchNetPack, pacemaker (ACE), MLIP-2/3 (MTP), QUIP/GAP</td></tr>
+<tr><td>Active learning</td><td>FLARE, DP-GEN, committee scripts</td></tr>
+<tr><td>Production MD</td><td>LAMMPS, OpenMM with openmm-ml, i-PI</td></tr>
+<tr><td>Enhanced sampling</td><td>PLUMED</td></tr>
+<tr><td>Phonons and thermal transport</td><td>phonopy, phono3py, ShengBTE</td></tr>
+<tr><td>Descriptors and analysis</td><td>dscribe, MDAnalysis, OVITO</td></tr>
+</tbody></table></div>
+
+<h3 id="appx-d">D. Constants and conversions</h3>
+<div class="gl">
+<p>k<sub>B</sub>T at 298.15 K = 25.69 meV = 0.5925 kcal/mol = 2.479 kJ/mol</p>
+<p>1 eV = 96.485 kJ/mol = 23.0605 kcal/mol</p>
+<p>1 kcal/mol = 4.184 kJ/mol = 43.36 meV</p>
+<p>RT ln 10 at 298.15 K = 1.364 kcal/mol per decade</p>
+<p>Coulomb: e²/(4πε₀) = 14.40 eV·Å</p>
+<p>1 THz = 4.136 meV = 33.36 cm⁻¹; 1 cm⁻¹ = 0.12398 meV</p>
+<p>1 eV/Å² = 16.02 J/m²; 1 eV/Å³ = 160.2 GPa</p>
+<p>1 mS/cm = 0.1 S/m; 1 Å²/ps = 10⁻⁸ m²/s</p>
+</div>
+
+<h3 id="appx-e">E. Glossary</h3>
+<div class="gl">
+<p><b>Active learning:</b> letting the model choose which new structures to label.</p>
+<p><b>Body order:</b> how many atoms a single term in the energy couples.</p>
+<p><b>Committee:</b> several models with different seeds; their spread estimates uncertainty.</p>
+<p><b>Computational hydrogen electrode:</b> treats H⁺ + e⁻ as ½H₂ shifted by −eU.</p>
+<p><b>Conservative forces:</b> forces computed as the energy gradient.</p>
+<p><b>Cutoff (r<sub>c</sub>):</b> radius beyond which neighbours are ignored.</p>
+<p><b>Δ-learning:</b> learning the difference between a cheap and an expensive method.</p>
+<p><b>E0s:</b> isolated-atom reference energies.</p>
+<p><b>Equivariant:</b> rotates with the input, as forces and dipoles do.</p>
+<p><b>Fine-tuning:</b> continuing training of a pretrained model on new data.</p>
+<p><b>Foundation (universal) model:</b> pretrained on broad data to cover many chemistries.</p>
+<p><b>Haven ratio:</b> tracer over charge diffusion; below 1 for correlated hops.</p>
+<p><b>Invariant:</b> unchanged by rotation, translation or permutation.</p>
+<p><b>κSRME:</b> symmetric relative mean error of lattice thermal conductivity.</p>
+<p><b>Message passing:</b> repeated exchange of learned features between neighbours.</p>
+<p><b>NNP/MM:</b> MLIP for part of a system, classical force field for the rest.</p>
+<p><b>Receptive field:</b> how far away an atom can affect another's energy.</p>
+<p><b>Softening:</b> systematic under-prediction of PES curvature by universal models.</p>
+<p><b>Tensor product:</b> the operation that combines equivariant features with edge directions.</p>
+<p><b>Yeh–Hummer correction:</b> finite-size correction to diffusion in periodic boxes.</p>
+</div>
+
+<h3 id="appx-f">F. Further resources</h3>
+<p class="note" style="margin:0 0 10px">Hands-on material elsewhere that complements this course, checked in December 2026: each repository was confirmed to exist and its licence read from the repository itself. Linking is always fine; reusing material needs its licence ("none stated" means ask the authors). "Pairs with" points to the days where each resource fits best.</p>
+<h4>Hands-on tutorials and notebooks</h4>
+<div class="scroll"><table class="t res"><thead><tr><th>Resource</th><th>What you get</th><th>Pairs with</th><th>Licence</th></tr></thead><tbody>
+<tr><td><a href="https://mace-docs.readthedocs.io/en/latest/examples/tutorials.html">MACE tutorials</a> · <a href="https://github.com/ACEsuit/mace-tutorials">GitHub</a></td><td>Colab notebooks from the MACE developers. Practice I: data, hyperparameters, testing and MD. Practice II: iterative training, active learning with a committee, MACE-MP-0 and fine-tuning it. Theory: the MACE architecture step by step with e3nn.</td><td>Days 4–8, Learning schemes lab</td><td>MIT</td></tr>
+<tr><td>MACE fine-tuning guides: <a href="https://mace-docs.readthedocs.io/en/latest/guide/finetuning.html">overview</a>, <a href="https://mace-docs.readthedocs.io/en/latest/guide/multihead_finetuning.html">multihead replay</a>, <a href="https://mace-docs.readthedocs.io/en/latest/guide/lora_finetuning.html">LoRA</a></td><td>The official recipes behind the fine-tuning options used in this course.</td><td>Day 7, Learning schemes</td><td>documentation</td></tr>
+<tr><td><a href="https://cc-ats.github.io/mlp_tutorial/">MLP tutorial (CC-ATS)</a> · <a href="https://github.com/cc-ats/mlp_tutorial">GitHub</a></td><td>Seven lessons that build potentials from scratch: feed-forward networks, Gaussian-process regression (including derivative observations on the Müller–Brown surface), Behler–Parrinello and Deep Potential models, with Claisen-rearrangement and butane examples.</td><td>Days 3, 5, 19; Gaussian processes in Learning schemes</td><td>none stated</td></tr>
+<tr><td><a href="https://atomistic-cookbook.org/">Atomistic Cookbook</a> · <a href="https://github.com/lab-cosmo/atomistic-cookbook">GitHub</a></td><td>Short runnable recipes from the Ceriotti group across MD, path integrals, uncertainty, phonons and more; the relevant ones are mapped to course days below.</td><td>Weeks 2–4</td><td>BSD-3-Clause</td></tr>
+<tr><td><a href="https://stfc.github.io/janus-core/">janus-core</a> · <a href="https://github.com/stfc/janus-core">GitHub</a></td><td>One Python and command-line interface to many MLIPs (MACE, CHGNet, SevenNet, NequIP, Orb, MatterSim and others) for single points, optimisation, MD, NEB, phonons, equations of state, elasticity, training and fine-tuning.</td><td>Labs in Weeks 3–4</td><td>BSD-3-Clause</td></tr>
+<tr><td><a href="https://tutorials.deepmodeling.com/">DeepModeling tutorials</a></td><td>DeePMD-kit and DP-GEN tutorials, including a hands-on example from data to LAMMPS.</td><td>Days 5, 8</td><td>documentation</td></tr>
+</tbody></table></div>
+<h4>Schools and workshops</h4>
+<div class="scroll"><table class="t res"><thead><tr><th>Resource</th><th>What you get</th><th>Pairs with</th><th>Licence</th></tr></thead><tbody>
+<tr><td><a href="https://summer2026.ccp5.ac.uk/mlpes/">CCP5 Summer School: ML for interatomic potentials</a> · <a href="https://summer.ccp5.ac.uk/Day9-11ML/index.html">tutorials</a> · <a href="https://github.com/imagdau/Tutorials">notebooks</a></td><td>Two and a half days of lectures and practicals: descriptors, GAP and ACE, MACE, MD stability beyond RMSE, training workflows and active learning. The notebooks include an NEB study of Li diffusion in LiFePO₄ comparing foundation models.</td><td>Days 3–9, 13, 16</td><td>MIT (notebooks)</td></tr>
+<tr><td><a href="https://workshop.camml.ac.uk/">CaMML school training material</a> · <a href="https://github.com/ddmms/camml-tutorials">GitHub</a></td><td>A broader ML-for-materials school. Its MLIP day has MACE in Practice I and II and NEB for solids and for molecules; other days cover neural-network basics, graph networks, generative models, and Gaussian-process regression with SOAP on Li–ethylene carbonate data.</td><td>Days 4, 8, 13, 17</td><td>none stated</td></tr>
+</tbody></table></div>
+<h4>Courses, books and tutorial reviews</h4>
+<div class="scroll"><table class="t res"><thead><tr><th>Resource</th><th>What you get</th><th>Pairs with</th><th>Licence</th></tr></thead><tbody>
+<tr><td><a href="https://dmol.pub/">Deep Learning for Molecules and Materials</a> (White) · <a href="https://github.com/whitead/dmol-book">GitHub</a></td><td>An online book with runnable chapters, including graph neural networks, equivariant networks and pretraining.</td><td>Background for Days 3–5</td><td>CC BY-NC 3.0</td></tr>
+<tr><td><a href="https://aronwalsh.github.io/MLforMaterials/">Machine Learning for Materials</a> (Walsh, Imperial) · <a href="https://github.com/aronwalsh/MLforMaterials">GitHub</a></td><td>A nine-lecture module with notebooks: ML basics, materials data, crystal representations, classical and deep learning, with exercises.</td><td>Before Week 1</td><td>CC0 (licence file)</td></tr>
+<tr><td><a href="https://adicksonlab.github.io/ml4md-jb/">Machine Learning for Molecular Dynamics</a> (Dickson lab, Michigan State) · <a href="https://github.com/adicksonlab/ml4md-jb">GitHub</a></td><td>An 11-week course (2022): ML basics, generative models, MD concepts, biomolecular simulation, Markov state models, and a lab with the ANI force field.</td><td>Days 11, 19</td><td>none stated</td></tr>
+</tbody></table></div>
+<p style="margin:14px 0 2px"><b>Tutorial reviews</b></p>
+<ol class="refs"><li><a href="https://doi.org/10.1088/1361-648x/ad9657">Thiemann et al., "Introduction to machine learning potentials for atomistic simulations", <i>J. Phys.: Condens. Matter</i> 37, 073002 (2025)</a> <span class="why">— a tutorial review with a Colab notebook covering descriptors, regression, data and validation; pairs with Weeks 1–2</span></li><li><a href="https://arxiv.org/abs/2506.21935">Liu et al., "Fine-tuning universal machine-learned interatomic potentials: a tutorial on methods and applications", arXiv (2025)</a> <span class="why">— a step-by-step fine-tuning workflow with MACE-MP-0; pairs with Day 7</span></li></ol>
+<h4>Benchmarks and curated lists</h4>
+<div class="scroll"><table class="t res"><thead><tr><th>Resource</th><th>What you get</th><th>Pairs with</th><th>Licence</th></tr></thead><tbody>
+<tr><td><a href="https://matbench-discovery.materialsproject.org/">Matbench Discovery</a> · <a href="https://github.com/janosh/matbench-discovery">GitHub</a></td><td>A leaderboard ranking universal MLIPs on crystal stability, geometry optimisation, phonons and thermal conductivity.</td><td>Days 7, 9</td><td>MIT</td></tr>
+<tr><td><a href="https://huggingface.co/spaces/atomind/mlip-arena">MLIP Arena</a> · <a href="https://github.com/atomind-ai/mlip-arena">GitHub</a></td><td>Physical-consistency tests such as dimer curves and energy conservation across many models.</td><td>Day 9</td><td>Apache-2.0</td></tr>
+<tr><td><a href="https://github.com/JuDFTteam/best-of-atomistic-machine-learning">best-of-atomistic-machine-learning</a></td><td>A ranked, regularly updated list of atomistic ML software, with a section on interatomic potentials.</td><td>Any time</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><a href="https://github.com/chiang-yuan/awesome-mlip">awesome-mlip</a></td><td>A curated list of MLIP models and resources, with a timeline from Behler–Parrinello onwards.</td><td>Day 5</td><td>MIT</td></tr>
+</tbody></table></div>
+<h4>Atomistic Cookbook recipes by course day</h4>
+<div class="scroll"><table class="t"><thead><tr><th>Day</th><th>Recipes</th></tr></thead><tbody>
+<tr><td>7 · LS</td><td><a href="https://atomistic-cookbook.org/examples/pet-finetuning/pet-ft.html">Fine-tuning a PET model</a> and its <a href="https://atomistic-cookbook.org/examples/pet-finetuning/pet-ft-nc.html">conservative variant</a></td></tr>
+<tr><td>8</td><td><a href="https://atomistic-cookbook.org/examples/sample-selection/sample-selection.html">Sample and feature selection with FPS and CUR</a></td></tr>
+<tr><td>9 · LS</td><td><a href="https://atomistic-cookbook.org/examples/llpr-from-scratch/llpr-from-scratch.html">Training a model with uncertainties from scratch</a> · <a href="https://atomistic-cookbook.org/examples/pet-mad-uq/pet-mad-uq.html">Uncertainty quantification with PET-MAD</a></td></tr>
+<tr><td>10</td><td><a href="https://atomistic-cookbook.org/examples/path-integrals/path-integrals.html">Path-integral MD</a> · <a href="https://atomistic-cookbook.org/examples/lode-linear/lode-linear.html">Long-distance equivariants</a> · <a href="https://atomistic-cookbook.org/examples/torchpme/torchpme_learning.html">Learning with torch-pme</a></td></tr>
+<tr><td>11</td><td><a href="https://atomistic-cookbook.org/examples/water-md/water-md.html">Foundation models for MD</a> · <a href="https://atomistic-cookbook.org/examples/thermostats/thermostats.html">Thermostats</a> · <a href="https://atomistic-cookbook.org/examples/barostats/barostats.html">Barostats</a></td></tr>
+<tr><td>13</td><td><a href="https://atomistic-cookbook.org/examples/eon-pet-neb/eon-pet-neb.html">Reaction paths with eOn</a> · <a href="https://atomistic-cookbook.org/examples/metatomic-plumed/metatomic-plumed.html">ML collective variables in PLUMED</a> · <a href="https://atomistic-cookbook.org/examples/pi-metad/pi-metad.html">Path-integral metadynamics</a></td></tr>
+<tr><td>14</td><td><a href="https://atomistic-cookbook.org/examples/pet-phonons/pet-phonons.html">Phonons with uncertainty</a> · <a href="https://atomistic-cookbook.org/examples/kaldo-phonons-uq/kaldo-phonons-uq.html">Phonons with committee uncertainty (kALDo)</a> · <a href="https://atomistic-cookbook.org/examples/thermal-conductivity-bte/thermal-conductivity-bte.html">Thermal conductivity from the BTE</a> · <a href="https://atomistic-cookbook.org/examples/heat-capacity/heat-capacity.html">Quantum heat capacity of water</a></td></tr>
+<tr><td>17</td><td><a href="https://atomistic-cookbook.org/examples/water-ir-spectrum/water-ir-spectrum.html">Machine-learned dipoles and the IR spectrum of water</a></td></tr>
+<tr><td>19</td><td><a href="https://atomistic-cookbook.org/examples/ml-mm/ml-mm.html">ML/MM simulations with GROMACS</a></td></tr>
+</tbody></table></div>
+<h4>Documentation for the tools in the labs</h4>
+<p><a href="https://ase-lib.org/">ASE</a> · <a href="https://nequip.readthedocs.io/">NequIP and Allegro</a> · <a href="https://fair-chem.github.io/">fairchem (UMA)</a> · <a href="https://matgl.ai/">MatGL</a> · <a href="https://schnetpack.readthedocs.io/">SchNetPack</a> · <a href="https://mir-group.github.io/flare/">FLARE</a> · <a href="https://github.com/openmm/openmm-ml">openmm-ml</a> · <a href="https://ipi-code.org/">i-PI</a> · <a href="https://www.plumed-tutorials.org/">PLUMED tutorials</a> · <a href="https://phonopy.github.io/phonopy/">phonopy</a> · <a href="https://docs.lammps.org/Packages_details.html">LAMMPS packages</a></p>
+
+</div></section><nav class="pager" aria-label="Previous and next"><a class="pv" href="week-4.html"><small>← Previous</small><span>Week 4: Applications</span></a><a class="nx" href="references.html"><small>Next →</small><span>References</span></a></nav>
+</main>
+<footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
+<script src="assets/course.js"></script>
+</body>
+</html>

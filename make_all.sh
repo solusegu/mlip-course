@@ -9,8 +9,9 @@ cd "$ROOT"
 echo "== 1/6 build the web course"
 python3 build/build.py "$ROOT"
 
-echo "== 2/6 render check of the web course (desktop, phone, dark)"
+echo "== 2/6 render check of the web course (desktop, phone, dark) and of every site page"
 node build/shot.js out/mlip-course.html | tail -3
+node build/shot_site.js out/site
 
 echo "== 3/6 extract the course into slide blocks and figure images"
 mkdir -p deck/img && rm -f deck/img/*.png && node deck/extract.js
@@ -38,7 +39,7 @@ PY
 
 echo "== 6/6 refresh the GitHub Pages site in docs/"
 python3 - "$ROOT" <<'PY'
-import re, sys, shutil
+import re, sys, shutil, os
 c = sys.argv[1]
 page = open(f'{c}/out/mlip-course.html').read()
 m = re.match(r'\s*(<title>.*?</title>)\s*(<meta name="claude:search" content="([^"]*)">)?', page, re.S)
@@ -47,8 +48,12 @@ body = page[m.end():]
 head = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n' + title + '\n'
         + (f'<meta name="description" content="{desc}">\n' if desc else '') + '</head>\n<body>\n')
-open(f'{c}/docs/index.html', 'w').write(head + body + '\n</body>\n</html>\n')
+back = ('<p style="margin:0;padding:10px max(5vw,16px);font:14px Inter,system-ui,sans-serif;border-bottom:1px solid #dcdfe5">'
+        '<a href="index.html" style="color:#1d2bd8">← Course home</a> · the whole course on one page</p>\n')
+# the one-page version (also what the deck is built from) goes to all.html; the multi-page site from out/site/
+open(f'{c}/docs/all.html', 'w').write(head + back + body + '\n</body>\n</html>\n')
+shutil.copytree(f'{c}/out/site', f'{c}/docs', dirs_exist_ok=True)
 shutil.copy(f'{c}/out/MLIP-course.pptx', f'{c}/docs/MLIP-course.pptx')
-print('wrote docs/index.html and docs/MLIP-course.pptx')
+print(f'wrote docs/: {len(os.listdir(f"{c}/out/site")) - 1} site pages, assets/, all.html and MLIP-course.pptx')
 PY
 echo "Done. Review, then commit and push; GitHub Pages serves docs/."

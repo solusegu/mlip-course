@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 1: The potential-energy surface and why MLIPs exist · MLIP four-week course</title>
+<meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html" class="on">Week 1</a><a href="week-2.html">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<main>
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-1.html">Week 1</a><span class="sep">›</span><span aria-current="page">Day 1</span></div></nav><article class="day" id="d1"><div class="mwrap">
+<div class="dh"><span class="dn">1</span><h3>The potential-energy surface and why MLIPs exist</h3><span class="meta">Week 1 · about 3.5 h</span><p class="sum">Everything an atomistic simulation predicts follows from one function, the energy E(R) of the nuclei. MLIPs learn that function from quantum-mechanical data and evaluate it millions of times faster.</p></div>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>State the Born–Oppenheimer picture and how forces, structures, vibrations and rates follow from E(R).</li><li>Place DFT, classical force fields and MLIPs on the cost–accuracy map and say what each costs.</li><li>Write the locality ansatz and explain what it buys and what it misses.</li><li>Compute an equation of state with a foundation MLIP and compare it with experiment.</li></ul></div>
+<p>Within the Born–Oppenheimer approximation, electrons adjust instantly to the nuclei, so the system is described by a potential-energy surface (PES): one energy for every arrangement of atoms. Forces are its negative gradient, the minima are stable structures, the curvature at a minimum gives vibrations, and saddle points give reaction barriers. With statistical mechanics on top, the same function gives free energies, diffusion coefficients and phase diagrams.</p>
+<p>Computing E(R) from the Schrödinger equation is expensive. Kohn–Sham DFT scales roughly as N³, so ab initio MD is limited to a few hundred atoms for tens to hundreds of picoseconds. Classical force fields are fast but use fixed functional forms that rarely describe bond breaking or new chemistry. MLIPs fill the gap: a flexible function fitted to DFT (or higher-level) energies and forces, with cost that grows linearly with the number of atoms.</p>
+<div class="eqb">E(R) ≈ Σ<sub>i</sub> E<sub>i</sub>({r<sub>ij</sub> : r<sub>ij</sub> &lt; r<sub>c</sub>}),&nbsp;&nbsp; F<sub>i</sub> = −∂E/∂r<sub>i</sub></div>
+<p>The locality ansatz says each atom's energy depends only on neighbours within a cutoff r<sub>c</sub> of 4–6 Å. It is justified by the nearsightedness of electronic matter for many systems, and it is exactly what makes the cost linear. It fails for long-range electrostatics, charge transfer and applied fields, which Day 10 covers.</p>
+<div class="warn">An MLIP is at best as accurate as its reference method. A perfect fit to PBE reproduces PBE's errors, including its over-expanded lattices and its preference for the wrong CO adsorption site on Cu(111) (Day 15).</div>
+</div>
+<div>
+<figure class="fg"><div class="fig" data-fig="ladder" style="--fh:320px"><svg role="img" aria-label="Schematic map of accuracy against simulated atoms and time: CCSD(T) top left, DFT below it, classical force fields bottom right, MLIPs in the middle with DFT-like accuracy at much larger scale"></svg></div><figcaption><b>Figure 1.1</b> Where MLIPs sit. Schematic: boxes show typical reach, not hard limits.</figcaption></figure>
+<figure class="fg" style="margin-top:18px"><div class="fig" data-fig="cueos" style="--fh:280px"><svg role="img" aria-label="Computed energy per atom of fcc copper against lattice constant with MACE-MP-0, a parabola-like curve with its minimum near 3.63 angstrom, beside the experimental 3.615 angstrom"></svg></div><figcaption><b>Figure 1.2</b> Computed for this course: equation of state of fcc Cu with MACE-MP-0 (medium), 13 points fitted with Birch–Murnaghan. Experiment: a = 3.615 Å, B = 137.6 GPa.</figcaption></figure>
+</div></div>
+</div><div class="mod"><p class="ml">Worked module · how an MLIP turns atoms into energies and forces</p><div class="pg-schem">
+
+<div class="band"><div class="wrap">
+<h1>How an MLIP turns atoms into energies and forces</h1>
+<p class="lede">A machine-learned interatomic potential reads each atom's neighborhood, predicts one energy per atom and adds them up. Forces come from differentiating that total, so a single network gives energies, forces and stress at a small fraction of DFT's cost.</p>
+
+<div class="train">
+<div class="k">Training, once</div>
+<div class="chain">
+<span class="pill">DFT labels: energies <span class="m">E</span>, forces <span class="m">F</span>, stress <span class="m">σ</span></span><span class="ar">→</span>
+<span class="pill b">Loss <span class="m">L = w<sub>E</sub>(E − E<sub>DFT</sub>)² + w<sub>F</sub> Σ|F − F<sub>DFT</sub>|²</span></span><span class="ar">→</span>
+<span class="pill">Backpropagate and update the network's weights</span>
+</div>
+</div>
+
+<div class="flowlbl"><span><b>Prediction, every MD step</b>: the forward pass, left to right</span><span>Example: CO on a metal slab</span></div>
+
+<div class="panels" id="pg-schem-panels">
+<div class="p"><svg id="pg-schem-s1" viewBox="0 0 240 200" role="img" aria-label="A metal slab with a CO molecule; one surface atom is highlighted and a dashed circle marks its cutoff radius"></svg>
+<h3>Atoms and a cutoff</h3><p>Positions and elements only. Each atom sees neighbors within <span class="m">r<sub>c</sub></span>, typically 5–6 Å.</p></div>
+<div class="p"><svg id="pg-schem-s2" viewBox="0 0 240 200" role="img" aria-label="The same neighborhood drawn as a graph: atom i joined by edges to each neighbor, one edge labeled with its vector"></svg>
+<h3>A graph of neighbors</h3><p>Atoms become nodes, pairs inside <span class="m">r<sub>c</sub></span> become edges, encoded by length and direction <span class="m">r<sub>ij</sub></span>.</p></div>
+<div class="p"><svg id="pg-schem-s3" viewBox="0 0 240 200" role="img" aria-label="Neighbors send messages into atom i; its feature vector is updated over two layers"></svg>
+<h3>Message passing</h3><p>Each layer updates atom features from neighbors' messages. Equivariant models carry vectors and tensors, not just distances.</p></div>
+<div class="p"><svg id="pg-schem-s4" viewBox="0 0 240 200" role="img" aria-label="Bar chart of predicted energies for individual atoms, with atom i highlighted, summed into a total"></svg>
+<h3>One energy per atom</h3><p>A readout maps each atom's final features to <span class="m">E<sub>i</sub></span>; the total is their sum.</p><p class="eq"><span class="m">E = Σ<sub>i</sub> E<sub>i</sub></span></p></div>
+<div class="p"><svg id="pg-schem-s5" viewBox="0 0 240 200" role="img" aria-label="The slab and CO again, now with force arrows on each atom"></svg>
+<h3>Energy and forces</h3><p>Forces are the exact gradient of the energy, so MD conserves energy.</p><p class="eq"><span class="m">F<sub>i</sub> = −∂E/∂r<sub>i</sub></span></p></div>
+</div>
+
+<div class="back"><span><b>Backward pass</b></span><div class="ln"></div><span>automatic differentiation of <span class="m">E</span> gives every <span class="m">F<sub>i</sub></span> (and stress) from the same network</span></div>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<h2>What you run with it</h2>
+<div class="uses">
+<div class="use"><h3>Relaxations</h3><p>Adsorption geometries and energies at a fraction of DFT's cost.</p></div>
+<div class="use"><h3>NEB barriers</h3><p>Many images and paths screened quickly, then checked with DFT.</p></div>
+<div class="use"><h3>MD at temperature</h3><p>Nanoseconds and thousands of atoms: solvent, interfaces, nanoparticles.</p></div>
+<div class="use"><h3>Free energies</h3><p>Metadynamics or umbrella sampling through PLUMED, with uncertainty checks.</p></div>
+</div>
+<p class="note">Active learning closes the loop: frames where a committee of models disagrees go back to DFT and into the training set.</p>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<h2>The three assumptions behind it</h2>
+<div class="limits">
+<div><h3>Locality</h3><p>Energy is a sum of local terms, so cost grows linearly with atom count. Physics beyond <span class="m">r<sub>c</sub></span>, such as long-range electrostatics at charged interfaces, is missed unless added explicitly.</p></div>
+<div><h3>Symmetry</h3><p>Rotating or translating the system leaves <span class="m">E</span> unchanged and rotates <span class="m">F</span> with it. Equivariant networks (NequIP, Allegro, MACE) build this in, which makes them data-efficient.</p></div>
+<div><h3>A reference ceiling</h3><p>The model reproduces its training DFT, including that functional's errors. It is never more accurate than the data behind it.</p></div>
+</div>
+<p class="note">Schematic, not data: atom positions, energies and forces are drawn for illustration.</p>
+</div></div>
+
+</div></div><div class="mwrap">
+<div class="sect">
+<div><h4 id="read">Read</h4>
+<ol class="refs"><li><a href="https://doi.org/10.1103/PhysRevLett.98.146401">Behler & Parrinello, <i>Phys. Rev. Lett.</i> 98, 146401 (2007)</a> <span class="why">— the first high-dimensional neural-network potential; read for the E = ΣE<sub>i</sub> idea</span></li><li><a href="https://doi.org/10.1021/acs.chemrev.0c01111">Unke et al., "Machine learning force fields", <i>Chem. Rev.</i> 121, 10142 (2021)</a> <span class="why">— sections on locality, symmetry and forces</span></li><li><a href="https://doi.org/10.1002/adma.201902765">Deringer, Caro &amp; Csányi, <i>Adv. Mater.</i> 31, 1902765 (2019)</a> <span class="why">— materials-science perspective with case studies</span></li><li><a href="https://doi.org/10.1016/j.cossms.2025.101214">Jacobs et al., "A practical guide to machine learning interatomic potentials", <i>Curr. Opin. Solid State Mater. Sci.</i> 35, 101214 (2025)</a> <span class="why">— current status and practical advice</span></li></ol>
+</div>
+<div><h4 id="lab">Lab: an equation of state with a foundation model</h4>
+<ol class="lab"><li>Create the environment: <code>pip install mace-torch ase phonopy</code> (Python 3.11+).</li><li>Load MACE-MP-0 as an ASE calculator and compute E(a) for fcc Cu at 13 lattice constants within ±6% of 3.615 Å.</li><li>Fit Birch–Murnaghan with <code>ase.eos.EquationOfState</code>; report a<sub>0</sub> and B.</li><li>Repeat for one material from your own research, and for a second model (MACE-MPA-0 or CHGNet).</li></ol>
+<pre><code>from ase.build import bulk
+from ase.eos import EquationOfState
+from ase.units import kJ
+from mace.calculators import mace_mp
+import numpy as np
+calc = mace_mp(model="medium", default_dtype="float64")
+V, E = [], []
+for a in 3.615 * np.linspace(0.94, 1.06, 13):
+    at = bulk("Cu", "fcc", a=a, cubic=True); at.calc = calc
+    V.append(at.get_volume()); E.append(at.get_potential_energy())
+v0, e0, B = EquationOfState(V, E, eos="birchmurnaghan").fit()
+print((v0)**(1/3), B / kJ * 1e24, "GPa")   # this course: 3.626 Å, 143 GPa</code></pre></div>
+</div>
+<div class="sect">
+<div><h4 id="problems">Problems</h4><div class="probs">
+<details class="pb"><summary><b>1.1</b> Our MACE-MP-0 run gives a<sub>0</sub> = 3.626 Å and B = 143 GPa for Cu. Compute the errors against experiment (3.615 Å, 137.6 GPa) and explain their direction.</summary><div class="sol"><p>Δa = +0.011 Å (+0.30%); ΔB = +5 GPa (+3.9%). MACE-MP-0 is trained on PBE data, and PBE typically over-expands metal lattices by a few tenths of a percent to about 1%. The model inherits that bias. The bulk modulus comes from a curvature, which is harder to learn than an energy minimum, so a few percent error is typical.</p></div></details>
+<details class="pb"><summary><b>1.2</b> A DFT single point on 100 atoms takes 10 min and scales as N³. An MLIP takes 10 ms per 100 atoms and scales linearly. How long does one energy evaluation take for 10,000 atoms with each? How long is 1 ns of MD (1 fs steps) with the MLIP?</summary><div class="sol"><p>DFT: 10 min × 100³ = 10⁷ min, about 19 years. MLIP: 10 ms × 100 = 1 s. One nanosecond is 10⁶ steps, so 10⁶ s, about 11.6 days on that hardware; a GPU typically shortens this by 10–100×.</p></div></details>
+<details class="pb"><summary><b>1.3</b> In fcc Cu with r<sub>c</sub> = 5 Å each atom has 42 neighbours (Day 4). How many directed edges does a 10,000-atom Cu crystal have, and how does that change at r<sub>c</sub> = 6 Å (78 neighbours)?</summary><div class="sol"><p>420,000 directed edges at 5 Å and 780,000 at 6 Å. Cost per step is roughly proportional to the edge count, so a 1 Å longer cutoff makes this model about 1.9× slower.</p></div></details>
+</div></div>
+<div><h4 id="check">Check yourself</h4><ul class="chk"><li>Why must forces be the exact gradient of the energy for stable NVE MD?</li><li>What physics does a 5 Å cutoff miss, and which systems care?</li><li>Why can an MLIP not be more accurate than its reference method?</li><li>Which property in Problem 1.1 would you trust more, a<sub>0</sub> or B, and why?</li></ul></div>
+</div>
+</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="week-1.html"><small>← Previous</small><span>Week 1: Foundations: what an MLIP learns and how it sees atoms</span></a><a class="nx" href="day-02.html"><small>Next →</small><span>Day 2: Reference data: what an MLIP learns from</span></a></nav>
+</main>
+<footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
+<script src="assets/course.js"></script>
+<script>
+
+{
+const NS='http://www.w3.org/2000/svg';
+const atoms=[];
+const dx=30,rows=[{y:168,o:0,t:'b'},{y:143,o:15,t:'b'},{y:118,o:0,t:'s'}];
+rows.forEach(r=>{for(let k=0;k<9;k++){const x=r.o+k*dx;if(x>=0&&x<=240)atoms.push({x,y:r.y,t:r.t,e:'M'})}});
+atoms.push({x:120,y:94,t:'a',e:'C'},{x:120,y:70,t:'a',e:'O'});
+const I=atoms.find(a=>a.x===120&&a.y===118);
+const RC=56;
+const inC=a=>a!==I&&Math.hypot(a.x-I.x,a.y-I.y)<=RC;
+const rad=a=>a.e==='C'?9:a.e==='O'?9:11;
+const fill=a=>a===I?'var(--blue)':a.e==='C'?'var(--c)':a.e==='O'?'var(--o)':inC(a)?'var(--atom2)':'var(--atom)';
+const circ=(a,extra='')=>`<circle cx="${a.x}" cy="${a.y}" r="${rad(a)}" fill="${fill(a)}" ${extra}/>`;
+const arrowDef=(id,c)=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker></defs>`;
+const s1=document.getElementById('pg-schem-s1');
+s1.innerHTML=`<circle cx="${I.x}" cy="${I.y}" r="${RC}" fill="var(--bluet)" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="5 4"/>`+
+ atoms.filter(a=>a.e==='M').map(a=>circ(a)).join('')+`<line x1="120" y1="94" x2="120" y2="70" stroke="var(--ink)" stroke-width="3"/>`+atoms.filter(a=>a.e!=='M').map(a=>circ(a)).join('')+
+ `<line x1="${I.x}" y1="${I.y}" x2="${I.x+RC*0.71}" y2="${I.y-RC*0.71}" stroke="var(--blue)" stroke-width="1.5"/><text x="${I.x+RC*0.71+4}" y="${I.y-RC*0.71-4}" font-size="17">r<tspan font-size="12" dy="4">c</tspan></text><line x1="76" y1="84" x2="${I.x-12}" y2="${I.y-6}" stroke="var(--ink)" stroke-width="1"/><text x="64" y="82" font-size="17">i</text>`;
+const nb=atoms.filter(inC);
+const z=1.45,cx=120,cy=104;
+const P=a=>({x:cx+(a.x-I.x)*z,y:cy+(a.y-I.y)*z});
+const ip=P(I);
+const s2=document.getElementById('pg-schem-s2');
+const hl=nb.find(a=>a.e==='C');
+s2.innerHTML=arrowDef('ab','var(--blue)')+nb.map(a=>{const p=P(a);return `<line x1="${ip.x}" y1="${ip.y}" x2="${p.x}" y2="${p.y}" stroke="var(--atom2)" stroke-width="1.5"/>`}).join('')+
+ nb.map(a=>{const p=P(a);return `<circle cx="${p.x}" cy="${p.y}" r="${a===hl?10:9}" fill="${fill(a)}" stroke="var(--panel)" stroke-width="2"/>`}).join('')+
+ (()=>{const p=P(hl);const ux=(p.x-ip.x),uy=(p.y-ip.y),L=Math.hypot(ux,uy);return `<line x1="${ip.x}" y1="${ip.y}" x2="${p.x-ux/L*12}" y2="${p.y-uy/L*12}" stroke="var(--blue)" stroke-width="2.5" marker-end="url(#ab)"/><text x="${(ip.x+p.x)/2+8}" y="${(ip.y+p.y)/2+4}" font-size="17">r<tspan font-size="12" dy="4">ij</tspan></text><text x="${p.x+13}" y="${p.y+5}" font-size="17">j</text>`})()+
+ `<circle cx="${ip.x}" cy="${ip.y}" r="12" fill="var(--blue)" stroke="var(--panel)" stroke-width="2"/><text x="${ip.x-26}" y="${ip.y-10}" font-size="17">i</text>`;
+const s3=document.getElementById('pg-schem-s3');
+const js=[{x:28,y:52},{x:22,y:104},{x:28,y:156}],ni={x:84,y:104};
+const feat=(x,lvl)=>{let h='';const v=[[.25,.5,.15,.35,.2,.4],[.55,.35,.7,.3,.6,.45],[.9,.6,.8,.75,.5,.95]][lvl];for(let k=0;k<6;k++)h+=`<rect x="${x}" y="${58+k*16}" width="20" height="13" rx="2" fill="var(--blue)" fill-opacity="${v[k]}"/>`;return h+`<text x="${x+1}" y="${50}" font-size="15">h<tspan font-size="11" dy="-6">${lvl}</tspan></text>`};
+s3.innerHTML=arrowDef('ag','var(--atom2)')+arrowDef('ab3','var(--blue)')+
+ js.map(j=>`<line x1="${j.x+9}" y1="${j.y+(ni.y-j.y)*0.14}" x2="${ni.x-15}" y2="${ni.y+(j.y-ni.y)*0.18}" stroke="var(--atom2)" stroke-width="2" marker-end="url(#ag)"/><circle cx="${j.x}" cy="${j.y}" r="9" fill="var(--atom2)"/>`).join('')+
+ `<text x="34" y="80" font-size="14">m<tspan font-size="10" dy="4">ij</tspan></text><circle cx="${ni.x}" cy="${ni.y}" r="12" fill="var(--blue)"/><text x="${ni.x-4}" y="${ni.y+34}" font-size="17">i</text>`+
+ feat(116,0)+`<line x1="140" y1="104" x2="156" y2="104" stroke="var(--blue)" stroke-width="2" marker-end="url(#ab3)"/>`+feat(160,1)+`<line x1="184" y1="104" x2="200" y2="104" stroke="var(--blue)" stroke-width="2" marker-end="url(#ab3)"/>`+feat(204,2)+
+ `<text x="114" y="176" font-size="14">layer 1 → layer 2</text>`;
+const s4=document.getElementById('pg-schem-s4');
+const ev=[-3.1,-3.6,-4.4,-3.8,-3.2,-5.0,-2.6,-3.9];const hi=2;
+const x0=26,bw=20,g=6,y0=40,sc=22;
+s4.innerHTML=`<line x1="18" y1="${y0}" x2="226" y2="${y0}" stroke="var(--ink)" stroke-width="1.2"/><text x="190" y="${y0-8}" font-size="13">0 eV</text>`+
+ ev.map((v,k)=>`<rect x="${x0+k*(bw+g)}" y="${y0}" width="${bw}" height="${-v*sc}" rx="2" fill="${k===hi?'var(--blue)':'var(--atom)'}"/>`).join('')+
+ `<text x="${x0+hi*(bw+g)+2}" y="${y0+(-ev[hi])*sc+18}" font-size="16">E<tspan font-size="11" dy="4">i</tspan></text>`+
+ `<text x="${x0+6*(bw+g)-14}" y="190" font-size="15">Σ → E</text>`;
+const s5=document.getElementById('pg-schem-s5');
+const fv=a=>{if(a.e==='O')return[-15,-15];if(a.e==='C')return[20,0];const d=a.x-120;if(a.y===118&&d!==0&&Math.abs(d)<=60){const vx=120-a.x,vy=94-a.y,L=Math.hypot(vx,vy),len=Math.abs(d)===30?20:13;return[vx/L*len,vy/L*len]}if(a.y===143&&Math.abs(d)<=45)return[0,Math.abs(d)===15?14:10];return[0,0]};
+s5.innerHTML=arrowDef('ao','var(--org)')+atoms.filter(a=>a.e==='M').map(a=>`<circle cx="${a.x}" cy="${a.y}" r="11" fill="var(--atom)"/>`).join('')+
+ `<line x1="120" y1="94" x2="120" y2="70" stroke="var(--ink)" stroke-width="3"/>`+atoms.filter(a=>a.e!=='M').map(a=>circ(a)).join('')+
+ atoms.map(a=>{const [fx,fy]=fv(a);if(Math.hypot(fx,fy)<3)return '';return `<line x1="${a.x}" y1="${a.y}" x2="${a.x+fx}" y2="${a.y+fy}" stroke="var(--org)" stroke-width="2.5" marker-end="url(#ao)"/>`}).join('')+
+ `<text x="12" y="30" font-size="17">E = Σ E<tspan font-size="11" dy="4">i</tspan></text><text x="150" y="88" font-size="15" style="fill:var(--org)">F<tspan font-size="11" dy="4">i</tspan></text>`;
+const pan=document.getElementById('pg-schem-panels');
+const setH=()=>{const sv=document.getElementById('pg-schem-s1');pan.style.setProperty('--h',sv.getBoundingClientRect().height+'px')};
+const ro=new ResizeObserver(setH);ro.observe(pan);setH();
+}
+
+</script>
+</body>
+</html>

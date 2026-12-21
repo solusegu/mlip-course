@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 11: Molecular dynamics with MLIPs · MLIP four-week course</title>
+<meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html">Week 1</a><a href="week-2.html">Week 2</a><a href="week-3.html" class="on">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<main>
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-3.html">Week 3</a><span class="sep">›</span><span aria-current="page">Day 11</span></div></nav><article class="day" id="d11"><div class="mwrap">
+<div class="dh"><span class="dn">11</span><h3>Molecular dynamics with MLIPs</h3><span class="meta">Week 3 · about 4.5 h</span><p class="sum">MLIPs make long, large MD routine. Getting reliable numbers still depends on the time step, the thermostat, equilibration, statistics, and on getting the trained model into the MD engine correctly.</p></div>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Choose a time step, thermostat and barostat for a given system.</li><li>Pick an MD engine, export a trained model into it, and check that the engine reproduces the Python model.</li><li>Explain how parallel MD handles ghost atoms for strictly local and message-passing models.</li><li>Equilibrate, then estimate statistical error by block averaging.</li><li>Measure and report performance in atom-steps per second.</li></ul></div>
+<h4>Integrator and time step</h4><p>Velocity Verlet with a time step about one-tenth of the fastest vibrational period is standard: 0.5 fs with O–H or C–H bonds, 1–2 fs for heavier atoms. Hydrogen-mass repartitioning or constraints allow longer steps in molecular systems.</p>
+<h4>Thermostats and barostats</h4><p>Langevin dynamics is robust for sampling but perturbs dynamics. Stochastic velocity rescaling (Bussi) and Nosé–Hoover chains preserve dynamics better, so use them, or NVE after equilibration, for transport properties. Use a barostat (NPT) to find the density first, then switch to NVT or NVE at that density.</p>
+<h4>Engines</h4><ul><li><b>ASE:</b> prototyping, tests and small runs.</li><li><b>LAMMPS:</b> large materials systems on many GPUs.</li><li><b>OpenMM with openmm-ml:</b> molecules and biomolecules, including ML/MM.</li><li><b>GROMACS (2025 and later):</b> ML/MM inside an existing GROMACS workflow.</li><li><b>CP2K:</b> MLIPs next to DFT, QM/MM and CP2K's sampling tools.</li><li><b>i-PI:</b> path integrals and advanced sampling, with any of the others as the force engine.</li><li><b>TorchSim:</b> many small systems at once on one GPU.</li></ul><p>The section below shows how a trained model gets into each one.</p>
+<h4>Statistics</h4><p>Discard equilibration, then split the production run into blocks longer than the correlation time. The standard error is the standard deviation of block means divided by √(number of blocks). Report it.</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="rdf" style="--fh:300px"><svg role="img" aria-label="Computed oxygen-oxygen radial distribution function of liquid water from a short MACE-MP-0 small MD run. Its first peak is taller and at slightly shorter distance than the experimental peak at 2.80 angstrom with height 2.57."></svg></div><figcaption><b>Figure 11.1</b> Computed for this course: O–O radial distribution function of 64 water molecules at 300 K with MACE-MP-0 small (Langevin, 0.5 fs, 1.2 ps of production on a CPU). Experiment (X-ray): first peak 2.80 Å, height 2.57 (Skinner 2013). The model's first peak is too tall and slightly too close (height 3.25 at 2.72 Å), the over-structuring typical of liquid water described with PBE, the functional this model was trained on. The potential faithfully reproduces its reference, and the reference is the problem; see Morawietz 2016 on how functional and dispersion choices change water. Lab step 3 asks you to repeat this with MACE-OFF.</figcaption></figure></div></div>
+<div class="prose"><h4 style="font:500 25px/1.2 Spectral,Georgia,serif;margin:34px 0 8px">Running an MLIP inside an MD engine</h4><p>A model trained in Python is only useful once an MD engine can call it at every step. The route is the same everywhere (Figure 11.2): export or compile the trained model into the format the engine reads, run it, and check that the engine reproduces the Python model before any production run. What changes between engines is the file format, how parallel runs split the system, and the units.</p></div>
+<figure class="fg" style="margin-top:12px"><div class="fig mtall" data-fig="mdpipe" style="--fh:230px;--fhm:440px"><svg role="img" aria-label="Four steps in a row: train in Python, export or compile the model, run it in the engine, and check energies, forces and NVE drift. Below the run step, five engines and how the model plugs in: LAMMPS through a pair style, OpenMM through an ML force, GROMACS through its NNP interface, i-PI through a socket and ASE through a calculator"></svg></div><figcaption><b>Figure 11.2</b> From training to production. The same weights, cutoff and element order pass through every step; only the file format changes. Each engine has its own entry point.</figcaption></figure>
+<div class="cols" style="margin-top:22px"><div class="prose">
+<h4>Four ways into LAMMPS</h4><ul><li><b>Built-in pair styles:</b> <code>pace</code> (ACE), <code>quip</code> (GAP) and <code>mliap</code> (ML-IAP), switched on with CMake options such as <code>-D PKG_ML-PACE=on</code>.</li><li><b>Pair styles patched into the source:</b> NequIP and Allegro (<code>pair_nequip_allegro</code>), SevenNet (<code>e3gnn</code>), MTP (<code>pair_style mlip</code>) and DeePMD-kit's built-in mode.</li><li><b>Runtime plugins:</b> DeePMD-kit can instead be loaded with <code>plugin load libdeepmd_lmp.so</code>.</li><li><b>ML-IAP "unified" with KOKKOS and Python:</b> <code>pair_style mliap unified model.pt 0</code>. MACE, NequIP/Allegro and SevenNet all export to this route. It needs LAMMPS from 10 September 2025 or later, built with KOKKOS, ML-IAP, ML-SNAP and PYTHON.</li></ul>
+<p>LAMMPS now builds these packages with CMake only: the traditional <code>make</code> build no longer covers ML-IAP with Python, ML-PACE or ML-QUIP.</p>
+<h4>Parallel runs and ghost atoms</h4><p>LAMMPS splits space among MPI ranks or GPUs, and each keeps copies of neighbouring atoms, called ghosts, within a communication cutoff. A strictly local model (ACE, DeePMD's se_e2_a descriptor, Allegro, GAP, MTP) needs ghosts out to one cutoff. A message-passing model with T layers sees T × r<sub>c</sub>, so it needs either a halo of T × r<sub>c</sub> or an exchange of ghost features after every layer (Figure 11.3). ML-IAP with KOKKOS does the per-layer exchange, and SevenNet's <code>e3gnn/parallel</code> does the same (Park 2024).</p>
+<ul><li><b>MACE:</b> ML-IAP with KOKKOS runs on several GPUs (still marked beta). Without KOKKOS, ML-IAP refuses MACE models with more than one layer. The older <code>pair_style mace</code> is single-GPU and is being retired in favour of ML-IAP.</li><li><b>NequIP:</b> <code>pair_style nequip</code> runs on one MPI rank only; use ML-IAP for several ranks.</li><li><b>Allegro:</b> <code>pair_style allegro</code> runs on many ranks and GPUs because the model is strictly local (Musaelian 2023; Kozinsky 2023).</li><li><b>DeePMD-kit and ACE:</b> standard domain decomposition, at most one GPU per rank for DeePMD; <code>pace/kk</code> runs ACE on GPUs.</li><li><b>Other engines:</b> CP2K evaluates the whole system on every rank; OpenMM-ML runs on one device; GROMACS 2026 runs NNP inference on its main rank only (from the source code, not stated in the manual).</li></ul>
+<h4>Units, element order and precision</h4><ul><li><b>Units:</b> use <code>units metal</code> (Å, eV, ps) in LAMMPS for eV/Å models. ACE and GAP require it; DeePMD converts <code>real</code> and <code>si</code> automatically; MACE, NequIP and Allegro do no conversion at all. OpenMM and GROMACS work in nm and kJ/mol, so wrappers multiply lengths by 10 and energies by 96.485 (eV) or 2625.5 (Hartree).</li><li><b>Element order:</b> <code>pair_coeff * * O H</code> maps LAMMPS type 1 to O and type 2 to H. A mismatch with the data file is the most common failure: runs blow up at once or behave strangely.</li><li><b>Precision:</b> use float64 for relaxations, phonons and finite differences. float32 speeds up MD but compare it with float64 first. <code>nequip-compile</code> checks the compiled model against the original (tolerance 5×10<sup>−5</sup> for float32, 10<sup>−12</sup> for float64); GROMACS passes coordinates to the model in float32.</li><li><b>Neighbour lists:</b> the LAMMPS default skin is 2 Å in metal units, and "Dangerous builds" in the log must be zero.</li></ul>
+<h4>Check before production</h4><ol><li><b>Same structure, same numbers.</b> Evaluate one periodic structure in Python and in the engine (<code>run 0</code> in LAMMPS; <code>getState(getEnergy=True, getForces=True)</code> in OpenMM). After unit conversion, aim for about 10<sup>−6</sup> relative agreement in float64 and 10<sup>−4</sup>–10<sup>−5</sup> in float32.</li><li><b>Same numbers on more GPUs.</b> Repeat on 1, 2 and 4 ranks; ghost-exchange errors show up here, especially for message-passing models.</li><li><b>Energy conservation.</b> Run NVE from an equilibrated state at 0.5–1 fs and report the drift per atom per ns. Direct-force (non-conservative) models fail this test even with small force errors (Bigi 2024; Fu 2023).</li><li><b>Time-step test.</b> Halving the time step should cut energy fluctuations about four-fold for velocity Verlet.</li><li><b>Speed.</b> Report atom-steps per second for your system. For many small systems, a batched engine such as TorchSim (Cohen 2025) beats running them one by one.</li></ol>
+<p class="note">The tolerances above are this course's guidance, not values from the codes' documentation.</p>
+</div>
+<div><figure class="fg"><div class="fig mtall" data-fig="halo" style="--fh:300px;--fhm:540px"><svg role="img" aria-label="Two panels with two GPU domains side by side. Left, a strictly local model: the first GPU needs ghost copies of atoms within one cutoff of the boundary. Right, a two-layer message-passing model: the ghost region is twice as wide, unless features are exchanged after every layer"></svg></div><figcaption><b>Figure 11.3</b> Ghost atoms in domain decomposition (schematic). A strictly local model needs neighbours within one cutoff of the domain boundary. A message-passing model with T layers needs T × r<sub>c</sub>, unless the engine exchanges ghost features after every layer, as ML-IAP with KOKKOS and SevenNet's e3gnn/parallel do.</figcaption></figure></div></div>
+<div class="prose"><h4 style="font:500 25px/1.2 Spectral,Georgia,serif;margin:34px 0 8px">Which engine runs which model</h4></div>
+<div class="scroll"><table class="t"><thead><tr><th>Engine</th><th>How the model plugs in</th><th>Models</th><th>Parallel runs</th><th>Best for</th></tr></thead><tbody>
+<tr><td>LAMMPS</td><td>Pair styles: <code>mliap unified</code> (MACE, NequIP/Allegro, SevenNet), <code>nequip</code>/<code>allegro</code>, <code>deepmd</code>, <code>pace</code>, <code>e3gnn</code>, <code>quip</code>, <code>mlip</code></td><td>Nearly all materials MLIPs</td><td>MPI and multi-GPU domain decomposition; millions of atoms with Allegro</td><td>Large materials systems and long runs</td></tr>
+<tr><td>OpenMM</td><td><code>openmm-ml</code>'s <code>MLPotential</code> (version 1.9 needs OpenMM 8.6.1 or later) or <code>openmm-torch</code></td><td>MACE-OFF and other MACE models, ANI-2x, AIMNet2, NequIP/Allegro, Orb-v3, FeNNix, TorchMD-Net/AceFF, DeePMD (plugin)</td><td>One device per simulation</td><td>Biomolecules; ML/MM with <code>createMixedSystem</code></td></tr>
+<tr><td>GROMACS 2025 and later</td><td>NNPot interface: a TorchScript model plus <code>nnpot-*</code> options in the .mdp file; 2026 adds pair lists and electrostatic embedding</td><td>Any TorchScript model with the expected inputs (ANI-2x in the manual; MACE-type models since 2026)</td><td>NNP inference on one rank</td><td>ML/MM of proteins and ligands in a GROMACS workflow</td></tr>
+<tr><td>CP2K</td><td><code>&amp;FORCEFIELD/&amp;NONBONDED</code> sections: <code>&amp;NEQUIP</code> (NequIP or Allegro), <code>&amp;DEEPMD</code>, <code>&amp;ACE</code>; <code>&amp;MACE</code> in development versions</td><td>NequIP, Allegro, DeePMD, ACE</td><td>Whole system on every rank</td><td>Combining MLIPs with CP2K's DFT, QM/MM and sampling</td></tr>
+<tr><td>i-PI</td><td>Server that moves nuclei and path-integral beads; clients over sockets: its Python driver (<code>mace</code>, <code>pet</code>, <code>so3lr</code>, <code>metatomic</code>, <code>ase</code>), ASE's <code>SocketClient</code>, LAMMPS <code>fix ipi</code>, DeePMD's <code>dp_ipi</code></td><td>Any model with an ASE calculator or LAMMPS pair style</td><td>Beads spread over several clients</td><td>Path-integral MD and advanced sampling</td></tr>
+<tr><td>ASE</td><td><code>atoms.calc = ...</code></td><td>Almost all</td><td>One process, one structure</td><td>Prototyping, tests and small runs</td></tr>
+<tr><td>TorchSim</td><td>Batched GPU MD and relaxation in PyTorch</td><td>MACE, fairchem (UMA), SevenNet, MatterSim, NequIP, metatomic, Nequix</td><td>Many systems at once on each GPU</td><td>High-throughput MD and relaxations</td></tr>
+<tr><td>JAX-MD</td><td>Differentiable MD in JAX</td><td>Behler–Parrinello, JAX versions of NequIP, MACE and UMA</td><td>Research code</td><td>Differentiable simulation</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:8px">Versions checked in December 2026: LAMMPS 13 Nov 2026, mace-torch 0.3.17, nequip 0.19.2 and nequip-allegro 0.8.3, DeePMD-kit 3.2.1, SevenNet 0.13.0, OpenMM 8.6.1 with OpenMM-ML 1.9, GROMACS 2026.4, CP2K 2026.2, i-PI 3.3.1, ASE 3.30.0 and TorchSim 0.8.0. These interfaces change quickly; check the current documentation before you build.</p>
+<div class="sect">
+<div><h4>LAMMPS + MACE on several GPUs (ML-IAP)</h4>
+<pre><code># export on a GPU like the one you will run on
+mace_create_lammps_model my.model --format=mliap
+#   -> my.model-mliap_lammps.pt
+
+# in.lammps
+units         metal
+atom_style    atomic
+newton        on
+read_data     structure.data
+pair_style    mliap unified my.model-mliap_lammps.pt 0
+pair_coeff    * * C H O N
+timestep      0.0005
+fix           1 all nvt temp 300 300 0.1
+run           10000
+
+# run on 2 GPUs
+mpirun -np 2 lmp -k on g 2 -sf kk \
+    -pk kokkos newton on neigh half -in in.lammps</code></pre>
+<p class="note">Build LAMMPS with CMake from the <code>kokkos-cuda</code> preset plus <code>PKG_ML-IAP</code>, <code>PKG_ML-SNAP</code>, <code>PKG_PYTHON</code> and <code>MLIAP_ENABLE_PYTHON</code>. mace-torch 0.3.17 still defaults to the older TorchScript format, so pass <code>--format=mliap</code>.</p></div>
+<div><h4>LAMMPS + Allegro on many GPUs</h4>
+<pre><code># compile for the machine and GPU that will run it
+nequip-compile model.ckpt model.nequip.pt2 \
+  --device cuda --mode aotinductor --target pair_allegro
+
+# in.lammps
+units        metal
+atom_style   atomic
+newton       on
+pair_style   allegro
+pair_coeff   * * model.nequip.pt2 Si O
+
+# 2 nodes x 4 GPUs
+mpirun -np 8 lmp -sf kk -k on g 4 \
+    -pk kokkos newton on neigh half -in in.lammps</code></pre>
+<p class="note">First patch LAMMPS (10 Sep 2025 or later) with <code>pair_nequip_allegro</code>'s <code>patch_lammps.sh</code>. <code>pair_style nequip</code> runs on one rank with <code>newton off</code>; for NequIP on several ranks, export with <code>nequip-prepare-lmp-mliap</code> and use ML-IAP.</p></div>
+<div><h4>LAMMPS + DeePMD with a model-deviation monitor</h4>
+<pre><code># freeze each committee member (PyTorch backend)
+dp --pt freeze -o graph_0.pth
+
+# in.lammps
+units        metal
+pair_style   deepmd graph_0.pth graph_1.pth graph_2.pth &amp;
+             graph_3.pth out_file model_devi.out out_freq 10
+pair_coeff   * * O H</code></pre>
+<p class="note">The first model drives the MD; the spread of all four is written every 10 steps (the <code>max_devi_f</code> column) for DP-GEN-style active learning (Day 8). Every element must have the same index in every model's type map. <code>dp --pt compress</code> speeds up inference.</p></div>
+<div><h4>LAMMPS + ACE with an extrapolation stop</h4>
+<pre><code># .yace for production runs, .asi for extrapolation grades
+pace_yaml2yace potential.yaml
+pace_activeset -d fitting_data_info.pckl.gzip potential.yaml
+
+# in.lammps
+units        metal
+pair_style   pace/extrapolation
+pair_coeff   * * potential.yaml potential.asi Cu
+fix          pace_gamma all pair 10 pace/extrapolation gamma 1
+compute      max_gamma all reduce max f_pace_gamma
+variable     max_gamma equal c_max_gamma
+fix          stop all halt 10 v_max_gamma > 25</code></pre>
+<p class="note">The extrapolation grade γ flags configurations outside the training set (D-optimality, Day 8): send frames with γ above about 5 to DFT, and stop the run if it exceeds 25. Production runs use <code>pair_style pace</code> with the .yace file.</p></div>
+<div><h4>OpenMM: a ligand in ML, the rest in MM</h4>
+<pre><code>from openmm.app import ForceField, PDBFile
+from openmmml import MLPotential
+
+pdb = PDBFile('complex.pdb')
+ff = ForceField('amber14-all.xml', 'amber14/tip3pfb.xml')
+mm_system = ff.createSystem(pdb.topology)
+ligand = [a.index for a in pdb.topology.atoms()
+          if a.residue.name == 'LIG']
+
+potential = MLPotential('mace-off23-small')
+system = potential.createMixedSystem(pdb.topology, mm_system, ligand)</code></pre>
+<p class="note"><code>potential.createSystem(topology)</code> gives a pure ML system instead. The wrappers convert to OpenMM's nm and kJ/mol. With <code>interpolate=True</code>, the parameter <code>lambda_interpolate</code> switches smoothly between MM (0) and ML/MM (1), which is what end-state corrections need (Day 19).</p></div>
+<div><h4>GROMACS 2025 and later: the NNPot interface</h4>
+<pre><code>; in the .mdp file
+nnpot-active          = true
+nnpot-modelfile       = ani2x.pt
+nnpot-input-group     = System
+nnpot-model-input1    = atom-positions
+nnpot-model-input2    = atom-numbers
+nnpot-model-input3    = box
+nnpot-model-input4    = pbc</code></pre>
+<p class="note">The model must be TorchScript and convert units itself: the manual's ANI-2x wrapper multiplies positions by 10 (nm to Å) and energies by 2625.5 (Hartree to kJ/mol). Set <code>nnpot-input-group</code> to an index group to treat only part of the system with the NNP. Link GROMACS against the same LibTorch version used to export the model.</p></div>
+<div><h4>CP2K: NequIP or Allegro</h4>
+<pre><code>&amp;FORCE_EVAL
+  METHOD FIST
+  &amp;MM
+    &amp;FORCEFIELD
+      &amp;NONBONDED
+        &amp;NEQUIP
+          MODEL_TYPE ALLEGRO
+          ATOMS H O
+          POT_FILE_NAME water.nequip.pth
+          UNIT_ENERGY eV
+          UNIT_FORCES eV*angstrom^-1
+          UNIT_LENGTH angstrom
+        &amp;END NEQUIP
+      &amp;END NONBONDED
+    &amp;END FORCEFIELD
+    ...</code></pre>
+<p class="note">CP2K 2026.2 has one <code>&amp;NEQUIP</code> section with <code>MODEL_TYPE NEQUIP</code> or <code>ALLEGRO</code>, plus <code>&amp;DEEPMD</code> and <code>&amp;ACE</code>; <code>&amp;MACE</code> is in development versions only. Every MPI rank evaluates the whole system.</p></div>
+<div><h4>i-PI path integrals with an ASE client</h4>
+<pre><code>&lt;!-- input.xml, excerpt --&gt;
+&lt;ffsocket mode="unix" name="mlip"&gt; &lt;address&gt; mlip &lt;/address&gt; &lt;/ffsocket&gt;
+&lt;system&gt;
+  &lt;initialize nbeads="16"&gt; &lt;file mode="xyz"&gt; water.xyz &lt;/file&gt; &lt;/initialize&gt;
+  &lt;forces&gt; &lt;force forcefield="mlip"/&gt; &lt;/forces&gt;
+  &lt;motion mode="dynamics"&gt; &lt;dynamics mode="nvt"&gt;
+    &lt;thermostat mode="pile_g"&gt; &lt;tau units="femtosecond"&gt; 100 &lt;/tau&gt; &lt;/thermostat&gt;
+    &lt;timestep units="femtosecond"&gt; 0.5 &lt;/timestep&gt;
+  &lt;/dynamics&gt; &lt;/motion&gt;
+  &lt;ensemble&gt; &lt;temperature units="kelvin"&gt; 300 &lt;/temperature&gt; &lt;/ensemble&gt;
+&lt;/system&gt;</code></pre>
+<pre><code># client.py: any ASE calculator serves the beads
+from ase.io import read
+from ase.calculators.socketio import SocketClient
+atoms = read('water.xyz')
+atoms.calc = my_mlip_calculator
+SocketClient(unixsocket='mlip').run(atoms)</code></pre>
+<p class="note">Start <code>i-pi input.xml</code>, then one or more clients. i-PI's own driver (<code>i-pi-py_driver</code>) has built-in MACE, PET, SO3LR and metatomic clients, and LAMMPS can serve i-PI through <code>fix ipi</code>.</p></div>
+<div><h4>TorchSim: many systems at once on one GPU</h4>
+<pre><code>import torch_sim as ts
+from mace.calculators import mace_mp
+from torch_sim.models.mace import MaceModel
+
+mace = mace_mp(model="small", return_raw_model=True)
+model = MaceModel(model=mace, device="cuda")
+final_state = ts.integrate(system=many_cu_atoms, model=model, n_steps=50,
+                           timestep=0.002, temperature=1000,
+                           integrator=ts.Integrator.nvt_langevin)</code></pre>
+<p class="note">TorchSim works in metal units with the time step in ps, so 0.002 is 2 fs. <code>many_cu_atoms</code> is a list of ASE <code>Atoms</code> that run as one batch.</p></div>
+</div>
+<div class="sect">
+<div><h4>Read: engines and deployment</h4>
+<ol class="refs"><li><a href="https://doi.org/10.1038/s41467-023-36329-y">Musaelian et al., "Learning local equivariant representations for large-scale atomistic dynamics", <i>Nat. Commun.</i> 14, 579 (2023)</a> <span class="why">— Allegro: strictly local, built to scale across GPUs</span></li><li><a href="https://doi.org/10.1145/3581784.3627041">Kozinsky et al., "Scaling the leading accuracy of deep equivariant models to biomolecular simulations of realistic size", <i>Proc. SC '23</i>, 1–12 (2023)</a> <span class="why">— Allegro on thousands of GPUs</span></li><li><a href="https://doi.org/10.1021/acs.jctc.4c00190">Park et al., "Scalable parallel algorithm for graph neural network interatomic potentials in molecular dynamics simulations", <i>J. Chem. Theory Comput.</i> 20, 4857 (2024)</a> <span class="why">— per-layer ghost exchange for message passing (SevenNet)</span></li><li><a href="https://doi.org/10.1039/d5dd00423c">Tan et al., "High-performance training and inference for deep equivariant interatomic potentials", <i>Digital Discovery</i> 5, 1558 (2026)</a> <span class="why">— the NequIP framework's compilation for production</span></li><li><a href="https://doi.org/10.1021/acs.jctc.5c00340">Zeng et al., "DeePMD-kit v3: a multiple-backend framework for machine learning potentials", <i>J. Chem. Theory Comput.</i> 21, 4375 (2025)</a> <span class="why">— DeePMD-kit backends and deployment</span></li><li><a href="https://doi.org/10.1038/s41524-021-00559-9">Lysogorskiy et al., "Performant implementation of the atomic cluster expansion (PACE) and application to copper and silicon", <i>npj Comput. Mater.</i> 7, 97 (2021)</a> <span class="why">— ACE in LAMMPS</span></li><li><a href="https://doi.org/10.1021/acs.jctc.6c00808">Müllender, Hess &amp; Lindahl, "Enabling biomolecular simulations with neural network potentials in GROMACS", <i>J. Chem. Theory Comput.</i> 22, 9134 (2026)</a> <span class="why">— the GROMACS NNPot interface</span></li><li><a href="https://doi.org/10.1063/5.0007045">Kühne et al., "CP2K: an electronic structure and molecular dynamics software package", <i>J. Chem. Phys.</i> 152, 194103 (2020)</a> <span class="why">— CP2K</span></li><li><a href="https://doi.org/10.1088/3050-287X/ae1799">Cohen et al., "TorchSim: an efficient atomistic simulation engine in PyTorch", <i>AI for Science</i> 1, 025003 (2025)</a> <span class="why">— batched GPU MD</span></li><li><a href="https://arxiv.org/abs/2412.11569">Bigi, Langer &amp; Ceriotti, "The dark side of the forces: assessing non-conservative force models for atomistic machine learning", arXiv (2024)</a> <span class="why">— why direct-force models fail NVE</span></li><li><a href="https://arxiv.org/abs/2210.07237">Fu et al., "Forces are not enough: benchmark and critical evaluation for machine learning force fields with molecular simulations", TMLR (2023)</a> <span class="why">— low force errors do not guarantee stable MD</span></li></ol>
+</div>
+<div><h4>Before you build</h4><ul class="chk"><li>Which engine already runs the rest of your workflow?</li><li>Is your model strictly local or message passing, and how many GPUs will you use?</li><li>Which units and element order did you train with?</li><li>Which LAMMPS, PyTorch and CUDA versions does the export tool expect?</li></ul></div>
+</div>
+<div class="sect">
+<div><h4 id="read">Read</h4>
+<ol class="refs"><li><a href="https://doi.org/10.1088/1361-648X/aa680e">Larsen et al., "The atomic simulation environment — a Python library for working with atoms", <i>J. Phys.: Condens. Matter</i> 29, 273002 (2017)</a> <span class="why">— ASE</span></li><li><a href="https://doi.org/10.1016/j.cpc.2021.108171">Thompson et al., "LAMMPS — a flexible simulation tool for particle-based materials modeling", <i>Comput. Phys. Commun.</i> 271, 108171 (2022)</a> <span class="why">— LAMMPS</span></li><li><a href="https://doi.org/10.1021/acs.jpcb.3c06662">Eastman et al., "OpenMM 8: molecular dynamics simulation with machine learning potentials", <i>J. Phys. Chem. B</i> 128, 109 (2024)</a> <span class="why">— OpenMM-ML and NNP/MM</span></li><li><a href="https://doi.org/10.1063/1.2408420">Bussi, Donadio &amp; Parrinello, "Canonical sampling through velocity rescaling", <i>J. Chem. Phys.</i> 126, 014101 (2007)</a> <span class="why">— the CSVR thermostat</span></li><li><a href="https://doi.org/10.1073/pnas.1602375113">Morawietz et al., "How van der Waals interactions determine the unique properties of water", <i>PNAS</i> 113, 8368 (2016)</a> <span class="why">— functional and dispersion choices decide water's density maximum</span></li><li><a href="https://doi.org/10.1063/1.4790861">Skinner et al., "Benchmark oxygen-oxygen pair-distribution function of ambient water from X-ray diffraction measurements", <i>J. Chem. Phys.</i> 138, 074506 (2013)</a> <span class="why">— the experimental RDF</span></li></ol>
+</div>
+<div><h4 id="lab">Lab: liquid water</h4>
+<ol class="lab"><li>Build 64 water molecules at 0.997 g/cm³ (box 12.43 Å); relax briefly.</li><li>Run 10 ps NVT (Bussi, 300 K, 0.5 fs) with a foundation model, then 20 ps NVE; plot temperature and total energy.</li><li>Compute g<sub>OO</sub>(r) and compare with experiment; repeat with MACE-OFF or a water-specific model.</li><li>Record atom-steps per second on CPU and GPU.</li><li>Export the same model to LAMMPS (or OpenMM), evaluate one frame of your water box in both Python and the engine, and compare energies and forces after unit conversion.</li><li>Rerun the box in the engine on 1 and 2 GPUs (or MPI ranks); confirm the forces agree and record the speed-up.</li></ol>
+<pre><code>from ase.md.bussi import Bussi
+from ase import units
+dyn = Bussi(atoms, 0.5*units.fs, temperature_K=300, taut=100*units.fs)
+dyn.run(20000)   # 10 ps</code></pre></div>
+</div>
+<div class="sect">
+<div><h4 id="problems">Problems</h4><div class="probs">
+<details class="pb"><summary><b>11.1</b> The O–H stretch is at about 3,700 cm⁻¹. What is its period, and what time step does the one-tenth rule give?</summary><div class="sol"><p>ν = c × 3,700 cm⁻¹ = 3×10¹⁰ cm/s × 3,700 = 1.11×10¹⁴ s⁻¹, period 9.0 fs. One-tenth is 0.9 fs; 0.5 fs leaves a safety margin, especially at high temperature.</p></div></details>
+<details class="pb"><summary><b>11.2</b> Your model runs at 2 μs per atom per step on a GPU. How long does 1 ns of a 20,000-atom system take at 1 fs per step?</summary><div class="sol"><p>10⁶ steps × 20,000 atoms × 2×10⁻⁶ s = 4×10⁴ s ≈ 11 h. At 0.5 fs it doubles to about 22 h.</p></div></details>
+<details class="pb"><summary><b>11.3</b> Ten blocks of a 1 ns run give mean densities with standard deviation 0.006 g/cm³. Report the density uncertainty, and say when this estimate is too optimistic.</summary><div class="sol"><p>Standard error = 0.006/√10 = 0.0019 g/cm³. It is too optimistic if blocks (100 ps each) are shorter than the correlation time, because then block means are correlated. Check that the estimate stops changing as blocks get longer.</p></div></details>
+<details class="pb"><summary><b>11.4</b> A MACE model predicts energies in eV and forces in eV/Å. What factors convert them to OpenMM's kJ/mol and kJ/mol/nm? What happens if a wrapper forgets to convert positions from nm to Å?</summary><div class="sol"><p>1 eV = 96.485 kJ/mol, so energies are multiplied by 96.485. Forces are energy per length: 1 eV/Å = 96.485 kJ/mol per 0.1 nm = 964.85 kJ/mol/nm.</p><p>If positions in nm are passed as if they were Å, every distance looks ten times shorter. The model sees atoms crushed together, predicts huge repulsive forces, and the simulation blows up in the first steps. A single-point comparison with the Python model catches this at once.</p></div></details>
+<details class="pb"><summary><b>11.5</b> A 2-layer MACE model with r<sub>c</sub> = 6 Å runs on GPUs that each own a cubic domain 30 Å on a side. Compare the ghost region with a 12 Å halo (no per-layer exchange) and a 6 Å halo (with exchange), as a multiple of the owned volume. What does Allegro need?</summary><div class="sol"><p>With a halo h, the domain plus ghosts is (30 + 2h)³.</p><p>h = 12 Å: 54³ = 157,464 Å³, against 27,000 Å³ owned, so the ghosts are (157,464 − 27,000)/27,000 = 4.8 times the owned volume.</p><p>h = 6 Å: 42³ = 74,088 Å³, so the ghosts are 1.7 times the owned volume.</p><p>Per-layer exchange cuts the ghost atoms almost threefold, at the price of one communication step per layer. Allegro is strictly local, so it needs only the 6 Å halo however many layers it has.</p></div></details>
+<details class="pb"><summary><b>11.6</b> Your LAMMPS data file has type 1 = O and type 2 = H, but the input says <code>pair_coeff * * H O</code>. What happens, and how do you catch it before production?</summary><div class="sol"><p>The model treats every oxygen as hydrogen and every hydrogen as oxygen, while LAMMPS still uses the masses from the data file. The energy is badly wrong and the dynamics become unstable almost at once, or drift into nonsense.</p><p>Catch it with the single-point check: run <code>run 0</code> on a frame you have also evaluated in Python. The energies will differ by electronvolts, not by rounding error. Then fix the order to <code>pair_coeff * * O H</code>.</p></div></details>
+
+</div></div>
+<div><h4 id="check">Check yourself</h4><ul class="chk"><li>Why should transport properties not be computed with strong Langevin friction?</li><li>Why fix the density in NPT before production in NVT or NVE?</li><li>Which engine would you use for a 10⁶-atom metal, and which for a solvated protein?</li><li>Why does a message-passing model need per-layer ghost exchange or a wider halo, and Allegro not?</li><li>What is the first check after exporting a model to an MD engine?</li><li>What does block averaging protect against?</li></ul></div>
+</div>
+</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="learning-schemes.html"><small>← Previous</small><span>Learning schemes: Learning schemes: a field guide</span></a><a class="nx" href="day-12.html"><small>Next →</small><span>Day 12: Transport: diffusion, conductivity, viscosity and heat</span></a></nav>
+</main>
+<footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
+<script src="assets/course.js"></script>
+</body>
+</html>

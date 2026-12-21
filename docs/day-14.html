@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 14: Thermodynamic and mechanical properties · MLIP four-week course</title>
+<meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html">Week 1</a><a href="week-2.html">Week 2</a><a href="week-3.html" class="on">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<main>
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-3.html">Week 3</a><span class="sep">›</span><span aria-current="page">Day 14</span></div></nav><article class="day" id="d14"><div class="mwrap">
+<div class="dh"><span class="dn">14</span><h3>Thermodynamic and mechanical properties</h3><span class="meta">Week 3 · about 4 h</span><p class="sum">Equations of state, elastic constants, phonons, thermal expansion, thermal conductivity, melting points and phase diagrams: the properties that make a potential useful to materials science.</p></div>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Compute elastic constants and bulk moduli by finite strain.</li><li>Compute phonon dispersions with finite displacements and judge their quality.</li><li>Outline the quasi-harmonic approximation and anharmonic methods.</li><li>Choose between Boltzmann transport and Green–Kubo for thermal conductivity.</li><li>Describe how melting points and phase boundaries are computed.</li></ul></div>
+<p>Second derivatives of the PES (elastic constants, phonons) are the strictest test of a potential: a model can get energies right and curvatures wrong. Figure 14.1 shows the Si phonon dispersion from MACE-MP-0 computed for this course. Its shape is right, but every optical branch is about 28% too low. That is the systematic softening of Day 7, and it would propagate into heat capacity, thermal expansion and thermal conductivity.</p>
+<h4>Methods</h4><ul><li><b>Elastic constants:</b> apply ±0.5–1% strains, fit stress–strain; B = (C₁₁ + 2C₁₂)/3 for cubic crystals.</li><li><b>Phonons:</b> finite displacements (0.01 Å) in a supercell with phonopy; check acoustic sum rules and convergence with supercell size.</li><li><b>Thermal expansion:</b> the quasi-harmonic approximation minimises F(V, T) = E(V) + F<sub>vib</sub>(V, T); for strongly anharmonic systems, use MD-based methods.</li><li><b>Thermal conductivity:</b> phono3py or ShengBTE with MLIP third-order force constants, or Green–Kubo MD for glasses and liquids. κSRME benchmarks show fine-tuning brings errors close to DFT (Póta 2026).</li><li><b>Melting and phase diagrams:</b> solid–liquid coexistence in large cells, or free-energy routes (thermodynamic integration and interface pinning). MLIPs predicted water's melting point within 6 K, with nuclear quantum effects (Cheng 2019), and mapped water's phase diagram (Zhang 2021).</li></ul>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="siph" style="--fh:320px"><svg role="img" aria-label="Computed phonon dispersion of silicon with MACE-MP-0 along gamma, X, W, K, gamma, L; acoustic branches from zero and optical branches near 11 terahertz at gamma, below the experimental 15.6 terahertz marker"></svg></div><figcaption><b>Figure 14.1</b> Computed for this course: Si phonon dispersion from MACE-MP-0 (ASE finite displacements, 5×5×5 supercell, relaxed a = 5.455 Å). Experiment at Γ: 15.6 THz (520.2 cm⁻¹).</figcaption></figure>
+<div class="scroll" style="margin-top:14px"><table class="t"><thead><tr><th>Si, computed</th><th class="n">MACE-MP-0</th><th class="n">Experiment</th></tr></thead><tbody><tr><td>Lattice constant (Å)</td><td class="n">5.455</td><td class="n">5.431</td></tr><tr><td>Γ optical (THz)</td><td class="n">11.2</td><td class="n">15.6</td></tr><tr><td>Bulk modulus (GPa)</td><td class="n">74.5</td><td class="n">97.8</td></tr></tbody></table></div></div></div>
+<div class="sect">
+<div><h4 id="read">Read</h4>
+<ol class="refs"><li><a href="https://doi.org/10.1016/j.scriptamat.2015.07.021">Togo &amp; Tanaka, "First principles phonon calculations in materials science", <i>Scr. Mater.</i> 108, 1 (2015)</a> <span class="why">— phonopy</span></li><li><a href="https://doi.org/10.1038/s41524-025-01650-1">Loew et al., <i>npj Comput. Mater.</i> 11, 178 (2025)</a> <span class="why">— phonons from universal MLIPs</span></li><li><a href="https://doi.org/10.1016/j.cpc.2020.107583">Mortazavi et al., "Accelerating first-principles estimation of thermal conductivity by machine-learning interatomic potentials: a MTP/ShengBTE solution", <i>Comput. Phys. Commun.</i> 258, 107583 (2021)</a> <span class="why">— κ from MLIP force constants</span></li><li><a href="https://doi.org/10.1103/PhysRevX.8.041048">Bartók et al., "Machine learning a general-purpose interatomic potential for silicon", <i>Phys. Rev. X</i> 8, 041048 (2018)</a> <span class="why">— GAP-18: phases, defects, fracture</span></li><li><a href="https://doi.org/10.1073/pnas.1815117116">Cheng et al., "Ab initio thermodynamics of liquid and solid water", <i>PNAS</i> 116, 1110 (2019)</a> <span class="why">— free energies and melting with an MLIP</span></li><li><a href="https://doi.org/10.1103/PhysRevLett.126.236001">Zhang et al., "Phase diagram of a deep potential water model", <i>Phys. Rev. Lett.</i> 126, 236001 (2021)</a> <span class="why">— a full phase diagram</span></li></ol>
+</div>
+<div><h4 id="lab">Lab: phonons and elastic constants</h4>
+<ol class="lab"><li>Relax Si with your chosen model; compute C₁₁, C₁₂ and C₄₄ by ±1% strains; compare with C₁₁ = 165.6, C₁₂ = 63.9, C₄₄ = 79.5 GPa (Hall 1967).</li><li>Compute the phonon dispersion with phonopy; compare Γ with 15.6 THz.</li><li>Fine-tune with 20–50 rattled Si DFT structures and repeat; how much of the softening goes away?</li><li>Optional: lattice thermal conductivity at 300 K with phono3py.</li></ol>
+<pre><code>from ase.phonons import Phonons
+ph = Phonons(si, calc, supercell=(5, 5, 5), delta=0.03)
+ph.run(); ph.read(acoustic=True)
+bs = ph.get_band_structure(si.cell.bandpath("GXWKGL", npoints=120))</code></pre></div>
+</div>
+<div class="sect">
+<div><h4 id="problems">Problems</h4><div class="probs">
+<details class="pb"><summary><b>14.1</b> Hall's Si elastic constants are C₁₁ = 165.64 and C₁₂ = 63.94 GPa. Compute B and compare with the three universal models of Figure 7.1.</summary><div class="sol"><p>B = (165.64 + 2 × 63.94)/3 = 97.8 GPa. MACE-MP-0 (74.5) is 24% low, MACE-MPA-0 (87.2) 11% low, SevenNet-0 (93.2) 5% low.</p></div></details>
+<details class="pb"><summary><b>14.2</b> Convert Si's Raman frequency, 520.2 cm⁻¹, to THz and meV.</summary><div class="sol"><p>ν = c × 520.2 cm⁻¹ = 2.998×10¹⁰ × 520.2 = 1.560×10¹³ Hz = 15.60 THz. Energy hν = 520.2 × 0.12398 meV = 64.5 meV.</p></div></details>
+<details class="pb"><summary><b>14.3</b> You want the melting point of a metal from MLIP coexistence simulations. Outline the procedure and two sources of error.</summary><div class="sol"><p>Build a large cell, half crystal and half liquid, with the interface normal to the long axis. Run NPH or NPT at several temperatures and record whether the crystal grows or melts; the melting point lies where the interface is stationary. Errors: finite-size and too-short runs (the interface must be able to move), and the reference functional's own error in the solid–liquid free-energy difference. The liquid must also be in the training data.</p></div></details>
+</div></div>
+<div><h4 id="check">Check yourself</h4><ul class="chk"><li>Why are second derivatives a stricter test than energies?</li><li>When does the quasi-harmonic approximation fail?</li><li>Why do phonon calculations need a converged supercell?</li><li>What does a κSRME of 0.1 versus 0.7 mean in practice?</li></ul></div>
+</div>
+</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-13.html"><small>← Previous</small><span>Day 13: Free energies and rare events</span></a><a class="nx" href="day-15.html"><small>Next →</small><span>Day 15: Defects, surfaces, adsorption and structure search</span></a></nav>
+</main>
+<footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
+<script src="assets/course.js"></script>
+</body>
+</html>

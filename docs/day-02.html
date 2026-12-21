@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 2: Reference data: what an MLIP learns from · MLIP four-week course</title>
+<meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html" class="on">Week 1</a><a href="week-2.html">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<main>
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-1.html">Week 1</a><span class="sep">›</span><span aria-current="page">Day 2</span></div></nav><article class="day" id="d2"><div class="mwrap">
+<div class="dh"><span class="dn">2</span><h3>Reference data: what an MLIP learns from</h3><span class="meta">Week 1 · about 3.5 h</span><p class="sum">The data set is the potential. Today you learn which labels to compute, how to keep them consistent, how to sample configurations, and what the large public data sets contain.</p></div>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>List the labels used in training and why forces dominate.</li><li>Choose and converge DFT settings, and keep them identical across a data set.</li><li>Pick a sampling strategy that covers the configurations you will simulate.</li><li>Name the major public data sets and their level of theory.</li></ul></div>
+<p>Each structure contributes one energy, 3N force components and, for periodic cells, six stress components. Forces therefore carry most of the information: a 64-atom cell gives 192 force labels against one energy. Magnetic moments, charges and dipoles can be added as extra targets when the model needs them.</p>
+<h4>Consistency beats quantity</h4>
+<p>Every structure must use the same functional, pseudopotentials, plane-wave cutoff, k-point density, smearing, Hubbard U and spin treatment. Mixing settings creates energy offsets that the model cannot explain and treats as noise. Converge forces to a few meV/Å, not only energies, because force noise sets the floor of the learning curve. Use isolated-atom reference energies (E0s) computed with the same settings, so the model learns cohesive rather than total energies.</p>
+<h4>Coverage beats volume</h4>
+<p>A potential is only reliable where it has seen data. Relaxation trajectories sample near-equilibrium structures and lead to the systematic softening of universal models (Day 7). Add rattled structures, AIMD at elevated temperature, strained cells, surfaces, defects, transition states and any environment you plan to simulate. Then grow the set by active learning (Day 8).</p>
+<h4>Which level of theory?</h4>
+<p>Materials sets mostly use PBE or PBE+U (MPtrj, OMat24, Alexandria). Catalysis sets use RPBE (OC20) or PBE+U for oxides (OC22). Molecular sets use hybrid functionals: ωB97X for ANI, ωB97M-D3(BJ) for SPICE and ωB97M-V for OMol25. Some sets go further: r²SCAN (MatPES, MP-ALOE) or CCSD(T) (ANI-1ccx). Energies from different levels of theory cannot be mixed without a correction.</p>
+</div>
+<div>
+<figure class="fg"><div class="fig" data-fig="datasets" style="--fh:470px"><svg role="img" aria-label="Horizontal bar chart on a log scale of the number of structures or calculations in major MLIP training data sets, from QM9 at about 134 thousand to OC20 at about 265 million"></svg></div><figcaption><b>Figure 2.1</b> Size of public training sets (structures or single-point calculations, log scale), coloured by domain: <span style="color:var(--blue)">materials</span>, <span style="color:var(--org)">molecules</span>, <span style="color:var(--teal)">catalysis and sorbents</span>. Counts from each data-set paper (Appendix A).</figcaption></figure>
+</div></div>
+<div class="sect">
+<div><h4 id="read">Read</h4>
+<ol class="refs"><li><a href="https://doi.org/10.1021/acs.chemrev.4c00572">Kulichenko et al., "Data generation for machine learning interatomic potentials and beyond", <i>Chem. Rev.</i> 124, 13681 (2024)</a> <span class="why">— the reference on sampling strategies</span></li><li><a href="https://doi.org/10.1088/2632-2153/abba6f">Christensen &amp; von Lilienfeld, <i>Mach. Learn.: Sci. Technol.</i> 1, 045018 (2020)</a> <span class="why">— rMD17: noisy labels limit accuracy; forces improve energy learning about 7×</span></li><li><a href="https://doi.org/10.1038/s42256-023-00716-3">Deng et al. (CHGNet), <i>Nat. Mach. Intell.</i> 5, 1031 (2023)</a> <span class="why">— defines MPtrj: 1,580,395 structures with magnetic moments</span></li><li><a href="https://doi.org/10.1038/s43588-026-00996-w">Barroso-Luque et al. (OMat24), <i>Nat. Comput. Sci.</i> 6, 642 (2026)</a> <span class="why">— 118 M off-equilibrium structures; rattling and high-T AIMD</span></li><li><a href="https://arxiv.org/abs/2505.08762">Levine et al., "The Open Molecules 2025 (OMol25) dataset, evaluations, and models", arXiv (2025)</a> <span class="why">— >100 M ωB97M-V calculations, 83 elements</span></li><li><a href="https://doi.org/10.1038/s41597-022-01882-6">Eastman et al. (SPICE), <i>Sci. Data</i> 10, 11 (2023)</a> <span class="why">— drug-like molecules and peptides</span></li></ol>
+</div>
+<div><h4 id="lab">Lab: build and audit a data set</h4>
+<ol class="lab"><li>Read your DFT outputs (VASP <code>vasprun.xml</code>, Quantum ESPRESSO, CP2K) with <code>ase.io.read(..., index=":")</code>.</li><li>Write extended XYZ with energy, forces and stress under explicit keys, plus a <code>config_type</code> tag per structure.</li><li>Audit: plot energy per atom and maximum force per config type; flag outliers; check that every calculation used the same settings.</li><li>Compute E0s for each element in a large box with the same settings.</li></ol>
+<pre><code>from ase.io import read, write
+frames = read("vasprun.xml", index=":")
+for f in frames:
+    f.info["REF_energy"] = f.get_potential_energy()
+    f.arrays["REF_forces"] = f.get_forces()
+    f.info["config_type"] = "aimd_600K"
+write("train.xyz", frames)   # same keys for every source</code></pre></div>
+</div>
+<div class="sect">
+<div><h4 id="problems">Problems</h4><div class="probs">
+<details class="pb"><summary><b>2.1</b> A data set has 100 periodic structures of 64 atoms. How many energy, force and stress labels does it contain?</summary><div class="sol"><p>100 energies, 100 × 192 = 19,200 force components and 600 stress components: 19,900 labels, 96% of them forces. This is why force weighting matters (Day 6).</p></div></details>
+<details class="pb"><summary><b>2.2</b> Half of your 64-atom cells used a 400 eV cutoff and half 520 eV; the energy per atom differs by 12 meV between the two. What does the model see, and can E0s fix it?</summary><div class="sol"><p>A 0.77 eV offset per structure that depends on which batch it came from, not on geometry. If the shift is identical for every atom of an element, refitted E0s absorb it, but cutoff errors usually depend on composition and environment, so it appears as 12 meV/atom of noise, several times the 1–3 meV/atom accuracy you want. Recompute the smaller set at one setting.</p></div></details>
+<details class="pb"><summary><b>2.3</b> You want to rattle Cu to mimic 600 K. Treat each atom as an Einstein oscillator at 5 THz (m = 63.5 amu). What Gaussian displacement σ per Cartesian component should you use?</summary><div class="sol"><p>Equipartition gives σ² = k<sub>B</sub>T/(mω²). k<sub>B</sub>T = 8.28×10⁻²¹ J; m = 1.054×10⁻²⁵ kg; ω = 2π × 5×10¹² s⁻¹, so mω² = 104 N/m. σ² = 7.96×10⁻²³ m², σ ≈ 0.09 Å. Rattling by about 0.1 Å per component (0.15 Å total) samples that temperature; add larger rattles too, so the model learns repulsion.</p></div></details>
+</div></div>
+<div><h4 id="check">Check yourself</h4><ul class="chk"><li>Why do relaxation trajectories alone produce a "soft" potential?</li><li>Which settings must match across every structure in a data set?</li><li>Why can you not merge OC20 (RPBE) and OMat24 (PBE) energies directly?</li><li>What are E0s, and what happens to a model without them?</li></ul></div>
+</div>
+</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-01.html"><small>← Previous</small><span>Day 1: The potential-energy surface and why MLIPs exist</span></a><a class="nx" href="day-03.html"><small>Next →</small><span>Day 3: Describing an atom's environment: symmetry and descriptors</span></a></nav>
+</main>
+<footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
+<script src="assets/course.js"></script>
+</body>
+</html>

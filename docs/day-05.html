@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 5: Architectures: from Behler–Parrinello to foundation models · MLIP four-week course</title>
+<meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html" class="on">Week 1</a><a href="week-2.html">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<main>
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-1.html">Week 1</a><span class="sep">›</span><span aria-current="page">Day 5</span></div></nav><article class="day" id="d5"><div class="mwrap">
+<div class="dh"><span class="dn">5</span><h3>Architectures: from Behler–Parrinello to foundation models</h3><span class="meta">Week 1 · about 3.5 h</span><p class="sum">Fourteen widely used architectures on one map, a sketch of each, a head-to-head comparison of MACE, NequIP, Allegro and UMA, and their parameter counts.</p></div>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Place any MLIP on two axes: fixed or learned features, and what geometry the features carry.</li><li>Explain what each family adds and costs.</li><li>Choose an architecture for a given problem and defend the choice.</li></ul></div>
+<p>The module below is the week's reference card. Read the map first, then the family that matches your research, then the comparison. Parameter counts were computed for this course by loading published checkpoints or building models from library presets.</p>
+</div>
+<div class="prose"><div class="key">Rules of thumb: equivariant message passing (MACE, NequIP, Allegro) is the accuracy and data-efficiency leader for system-specific potentials. Allegro scales furthest. Foundation models (MACE-MP-0, UMA, SevenNet, Orb) are the fastest start, but validate them for your chemistry and level of theory.</div></div></div>
+</div><div class="mod"><p class="ml">Worked module · the architecture map, comparison and parameter counts</p><div class="pg-arch">
+
+<div class="band"><div class="wrap">
+<h1>The main MLIP architectures, and how each one sees atoms</h1>
+<p class="lede">Every MLIP writes the energy as a sum of atomic energies. The architectures differ in two choices: whether an atom's environment is described by a fixed descriptor or by features learned through message passing, and whether those features carry only distances and angles or full vectors and tensors. The map places fourteen widely used models on those two axes. Below it, each one has a sketch of how it works.</p>
+<div class="fig" id="pg-arch-map"><svg id="pg-arch-mapSvg" role="img" aria-label="Map of MLIP architectures. Across: fixed descriptors on the left to learned message-passing features on the right. Up: features carrying distances only, then angles, then vectors and tensors. Behler-Parrinello, ANI, GAP, ACE, MTP and Deep Potential sit on the left; SchNet, DimeNet, M3GNet, CHGNet and Orb on the lower right; PaiNN, NequIP, MACE, Allegro and UMA on the upper right."></svg></div>
+<div class="legend"><span><i></i>message passing: an atom's energy depends on atoms up to T × <span class="m">r<sub>c</sub></span> away</span><span><i class="h"></i>strictly local: only atoms within one cutoff <span class="m">r<sub>c</sub></span></span></div>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<div class="fam"><h2>Descriptor + neural network</h2><span class="k">Fixed features, learned energy</span></div>
+<p class="sub">The first generation. Each atom's neighbourhood is turned into a fixed-length, rotation-invariant fingerprint, and a small neural network per element maps it to an atomic energy.</p>
+<div class="cards two">
+<div class="card"><svg data-k="bp" viewBox="0 0 300 180" role="img" aria-label="Atom i with radial shells and an angle between two neighbours, turned into a vector of symmetry functions, fed to a small element-specific network that outputs the atomic energy"></svg>
+<h3>Behler–Parrinello and ANI</h3><p class="yr">Behler &amp; Parrinello 2007; ANI: Smith, Isayev &amp; Roitberg 2017</p>
+<p>Atom-centred symmetry functions sample the radial and angular distribution of neighbours. One feed-forward network per element turns that vector into <span class="m">E<sub>i</sub></span>. ANI uses a modified set of functions and ensembles of networks.</p>
+<div class="eq">G<sub>i</sub><sup>rad</sup> = Σ<sub>j</sub> e<sup>−η(r<sub>ij</sub>−r<sub>s</sub>)²</sup> f<sub>c</sub>(r<sub>ij</sub>),&nbsp; E<sub>i</sub> = NN<sub>Z<sub>i</sub></sub>(G<sub>i</sub>)</div>
+<div class="pc"><b class="g">Strong</b><span>Fast, simple, well understood; works with modest datasets.</span><b class="w">Watch</b><span>Symmetry functions are hand-tuned, and their number grows quickly with the number of elements.</span></div>
+<p class="use">Codes: n2p2, RuNNer, TorchANI. Behler also introduced 3rd and 4th generations with charges and long-range electrostatics.</p></div>
+<div class="card"><svg data-k="dp" viewBox="0 0 300 180" role="img" aria-label="An environment matrix of neighbours passed through an embedding network, multiplied into a descriptor matrix, then a fitting network outputs the atomic energy"></svg>
+<h3>Deep Potential (DeePMD)</h3><p class="yr">Zhang et al. 2018 (DeepPot-SE)</p>
+<p>The neighbour list becomes an environment matrix <span class="m">R̃<sub>i</sub></span>. An embedding network learns weights from each neighbour's distance, and products with <span class="m">R̃<sub>i</sub></span> give a descriptor that is invariant by construction. A fitting network then gives <span class="m">E<sub>i</sub></span>.</p>
+<div class="eq">D<sub>i</sub> = (G<sub>i</sub><sup>1</sup>)<sup>T</sup> R̃<sub>i</sub> R̃<sub>i</sub><sup>T</sup> G<sub>i</sub><sup>2</sup>,&nbsp; E<sub>i</sub> = NN(D<sub>i</sub>)</div>
+<div class="pc"><b class="g">Strong</b><span>Learned, smooth descriptor; very fast in LAMMPS; mature active-learning tooling (DP-GEN).</span><b class="w">Watch</b><span>The classic descriptor is invariant only; newer DPA models add message passing.</span></div>
+<p class="use">Codes: DeePMD-kit, DP-GEN. Used widely for water, interfaces and catalysis MD.</p></div>
+</div>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<div class="fam"><h2>Kernel and linear models</h2><span class="k">Complete descriptors, simple regression</span></div>
+<p class="sub">Build a systematic, complete description of the neighbourhood, then fit the energy with a kernel or a linear model. These are data-efficient and fit with few hyperparameters.</p>
+<div class="cards two">
+<div class="card"><svg data-k="gap" viewBox="0 0 300 180" role="img" aria-label="Neighbour density as Gaussian blobs around atom i, expanded into a power spectrum, compared by a kernel with a set of representative environments"></svg>
+<h3>GAP with SOAP</h3><p class="yr">Bartók et al. 2010; SOAP 2013</p>
+<p>Smear each neighbour into a Gaussian to get a neighbour density, expand it in radial functions and spherical harmonics, and contract to a rotation-invariant power spectrum <span class="m">p<sub>i</sub></span>. The energy is a kernel-weighted sum over representative environments.</p>
+<div class="eq">p<sub>nn′l</sub> = Σ<sub>m</sub> c<sub>nlm</sub> c*<sub>n′lm</sub>,&nbsp; E<sub>i</sub> = Σ<sub>s</sub> α<sub>s</sub> k(p<sub>i</sub>, p<sub>s</sub>)</div>
+<div class="pc"><b class="g">Strong</b><span>Very data-efficient; Gaussian-process variance gives an uncertainty estimate.</span><b class="w">Watch</b><span>Cost grows with the number of representative environments; slower than neural networks in MD.</span></div>
+<p class="use">Codes: QUIP/GAP, gap_fit. Notable for silicon, carbon and phase-change materials.</p></div>
+<div class="card"><svg data-k="ace" viewBox="0 0 300 180" role="img" aria-label="Two-body, three-body and four-body clusters around atom i, each multiplied by a coefficient and summed linearly into the atomic energy"></svg>
+<h3>MTP and ACE</h3><p class="yr">MTP: Shapeev 2016; ACE: Drautz 2019</p>
+<p>Write the atomic energy as a body-ordered expansion: pairs, triplets, quadruplets and so on. ACE builds the basis from products of an atomic basis <span class="m">A<sub>nlm</sub></span>, coupled to invariants. ACE contains SNAP- and MTP-type descriptors as special cases.</p>
+<div class="eq">A<sub>nlm</sub> = Σ<sub>j</sub> R<sub>nl</sub>(r<sub>ij</sub>) Y<sub>lm</sub>(r̂<sub>ij</sub>),&nbsp; E<sub>i</sub> = Σ<sub>ν</sub> c<sub>ν</sub> B<sub>ν</sub></div>
+<div class="pc"><b class="g">Strong</b><span>Systematic and fast; linear ACE fits by least squares; good extrapolation behaviour.</span><b class="w">Watch</b><span>The basis grows quickly with body order and element count.</span></div>
+<p class="use">Codes: pacemaker, ACEpotentials.jl, MLIP-2/3. ACE's atomic basis is the starting point of MACE.</p></div>
+</div>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<div class="fam"><h2>Invariant message passing</h2><span class="k">Learned features, distances and angles</span></div>
+<p class="sub">Graph neural networks that learn their own features by passing messages between neighbours. The messages use only rotation-invariant quantities, so the features carry no direction.</p>
+<div class="cards">
+<div class="card"><svg data-k="schnet" viewBox="0 0 300 180" role="img" aria-label="Neighbour features multiplied element-wise by a filter generated from the interatomic distance, summed into atom i, repeated over interaction blocks"></svg>
+<h3>SchNet</h3><p class="yr">Schütt et al. 2017</p>
+<p>Continuous-filter convolutions: a small network turns the distance into a filter <span class="m">W(r<sub>ij</sub>)</span> that multiplies the neighbour's features.</p>
+<div class="eq">h<sub>i</sub> ← h<sub>i</sub> + Σ<sub>j</sub> h<sub>j</sub> ⊙ W(r<sub>ij</sub>)</div>
+<div class="pc"><b class="g">Strong</b><span>Simple and fast; the template for later GNNs.</span><b class="w">Watch</b><span>Distances only, so it struggles to tell apart some geometries with the same pair distances.</span></div>
+<p class="use">Code: SchNetPack.</p></div>
+<div class="card"><svg data-k="dime" viewBox="0 0 300 180" role="img" aria-label="Three atoms k, j and i; messages live on the directed edges k to j and j to i, and the angle between them at j enters the update"></svg>
+<h3>DimeNet</h3><p class="yr">Gasteiger et al. 2020</p>
+<p>Messages live on directed edges, and the update of edge j→i uses every incoming edge k→j with the angle <span class="m">α<sub>kji</sub></span> between them, in a spherical Bessel basis.</p>
+<div class="eq">m<sub>ji</sub> ← f(m<sub>ji</sub>, Σ<sub>k</sub> g(m<sub>kj</sub>, r<sub>ji</sub>, α<sub>kji</sub>))</div>
+<div class="pc"><b class="g">Strong</b><span>Angles make it far more expressive than distance-only models.</span><b class="w">Watch</b><span>Triplet count makes it slow and memory-hungry for dense solids.</span></div>
+<p class="use">Codes: PyG, fairchem (DimeNet++ was an early OC20 baseline).</p></div>
+<div class="card"><svg data-k="m3g" viewBox="0 0 300 180" role="img" aria-label="A crystal graph with atoms and bonds; a three-body angle updates a bond; CHGNet also predicts a magnetic moment on each atom"></svg>
+<h3>M3GNet and CHGNet</h3><p class="yr">Chen &amp; Ong 2022; Deng et al. 2023</p>
+<p>Crystal graphs whose bond features are updated by explicit three-body (angle) interactions. Both were trained on Materials Project relaxations as universal potentials. CHGNet also predicts magnetic moments, a proxy for charge state.</p>
+<div class="eq">e<sub>ij</sub> ← e<sub>ij</sub> + Σ<sub>k</sub> φ(θ<sub>jik</sub>, r<sub>ik</sub>, h<sub>k</sub>)</div>
+<div class="pc"><b class="g">Strong</b><span>Cover most of the periodic table out of the box; magnetic moments help for oxides.</span><b class="w">Watch</b><span>Bulk-trained, so test slabs and adsorbates; energies soften (Day 7).</span></div>
+<p class="use">Codes: MatGL (M3GNet), chgnet.</p></div>
+</div>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<div class="fam"><h2>Equivariant message passing</h2><span class="k">Learned features that carry direction</span></div>
+<p class="sub">Features include vectors and tensors that rotate with the structure. This is the current accuracy and data-efficiency leader for system-specific potentials, and the basis of most foundation models.</p>
+<div class="cards">
+<div class="card"><svg data-k="nequip" viewBox="0 0 300 180" role="img" aria-label="An atom carrying scalar features, vector arrows and a rank-two ellipsoid; the neighbour's features are combined with the edge direction through a tensor product"></svg>
+<h3>PaiNN and NequIP</h3><p class="yr">Schütt et al. 2021; Batzner et al. 2022</p>
+<p>Atoms carry scalars and vectors (PaiNN) or tensors of any order <span class="m">l</span> (NequIP). Messages are tensor products of the neighbour's features with the edge's spherical harmonics, weighted by learned radial functions.</p>
+<div class="eq">h<sub>i,L</sub> ← Σ<sub>j</sub> R(r<sub>ij</sub>) [Y<sub>l₁</sub>(r̂<sub>ij</sub>) ⊗ h<sub>j,l₂</sub>]<sub>L</sub></div>
+<div class="pc"><b class="g">Strong</b><span>Large gains in accuracy and data efficiency; stable MD.</span><b class="w">Watch</b><span>Tensor products are costly at high <span class="m">l</span>; message passing complicates multi-GPU MD.</span></div>
+<p class="use">Codes: nequip, e3nn, schnetpack (PaiNN). SevenNet builds on NequIP.</p></div>
+<div class="card"><svg data-k="mace" viewBox="0 0 300 180" role="img" aria-label="Neighbour contributions summed into an atomic basis A, three copies of A multiplied into a four-body feature B, which forms the message"></svg>
+<h3>MACE</h3><p class="yr">Batatia et al. 2022</p>
+<p>Combines ACE and message passing. Each layer forms the atomic basis <span class="m">A<sub>i</sub></span>, then multiplies copies of it up to correlation order 3, so a single layer captures 4-body interactions. Two layers are usually enough.</p>
+<div class="eq">A<sub>i</sub> = Σ<sub>j</sub> R Y(r̂<sub>ij</sub>) h<sub>j</sub>,&nbsp; B<sub>i</sub> = A<sub>i</sub> ⊗ A<sub>i</sub> ⊗ A<sub>i</sub></div>
+<div class="pc"><b class="g">Strong</b><span>High accuracy with few layers; fine-tuning built in; the most widely used today.</span><b class="w">Watch</b><span>Larger models need GPUs; still has a 2 × <span class="m">r<sub>c</sub></span> receptive field.</span></div>
+<p class="use">Code: mace-torch. Foundation models: MACE-MP-0, MACE-OFF, MACE-MH-1.</p></div>
+<div class="card"><svg data-k="allegro" viewBox="0 0 300 180" role="img" aria-label="Atom i with edges to its neighbours inside one cutoff circle; features live on the edges and are updated only from atom i's own environment; a separate atom k is not connected"></svg>
+<h3>Allegro</h3><p class="yr">Musaelian et al. 2023</p>
+<p>Features live on edges <span class="m">ij</span> and are updated by tensor products with the environment of the central atom only. No information passes between atoms, so the model is strictly local, and the energy is a sum of pair energies.</p>
+<div class="eq">V<sub>ij</sub> ← V<sub>ij</sub> ⊗ Σ<sub>k</sub> w<sub>ik</sub> Y(r̂<sub>ik</sub>),&nbsp; E = Σ<sub>ij</sub> E<sub>ij</sub></div>
+<div class="pc"><b class="g">Strong</b><span>Equivariant accuracy with a receptive field of one cutoff; scales across many GPUs.</span><b class="w">Watch</b><span>Sees nothing beyond <span class="m">r<sub>c</sub></span>, so the cutoff choice matters more.</span></div>
+<p class="use">Code: allegro (a NequIP extension).</p></div>
+</div>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<div class="fam"><h2>Foundation-scale backbones</h2><span class="k">Trained on hundreds of millions of structures</span></div>
+<p class="sub">Universal models reuse the architectures above but trade some design choices for speed or for covering many chemistries and DFT settings at once.</p>
+<div class="cards two">
+<div class="card"><svg data-k="orb" viewBox="0 0 300 180" role="img" aria-label="A graph network without built-in rotational symmetry learns it from randomly rotated copies of each training structure; a direct head predicts forces and a conservative variant differentiates the energy"></svg>
+<h3>Orb</h3><p class="yr">Orbital Materials, 2024 (v2) and 2025 (v3)</p>
+<p>A fast graph network without built-in rotational equivariance; it learns rotational behaviour from rotated training data. v3 comes in direct-force versions, which predict forces as a separate output, and conservative versions, which take forces as the energy gradient.</p>
+<div class="eq">F<sub>i</sub> = NN<sub>F</sub>(h<sub>i</sub>)&nbsp; or&nbsp; F<sub>i</sub> = −∂E/∂r<sub>i</sub></div>
+<div class="pc"><b class="g">Strong</b><span>Speed, especially in the direct-force versions.</span><b class="w">Watch</b><span>Direct forces do not conserve energy; use a conservative version for NVE MD.</span></div>
+<p class="use">Code: orb-models.</p></div>
+<div class="card"><svg data-k="uma" viewBox="0 0 300 180" role="img" aria-label="Several sets of expert weights mixed by coefficients chosen from the system's elements, task, charge and spin, giving one equivariant network for that system"></svg>
+<h3>UMA</h3><p class="yr">Meta FAIR Chemistry, 2025</p>
+<p>An equivariant backbone (eSEN) with a mixture of linear experts: for each system, expert weight sets are blended by coefficients computed from its composition, task, charge and spin. Only some parameters are active per input. The task picks the DFT level: oc20 for catalysis.</p>
+<div class="eq">W = Σ<sub>k</sub> α<sub>k</sub>(Z, task, q, s) W<sub>k</sub></div>
+<div class="pc"><b class="g">Strong</b><span>One model across molecules, materials, catalysts and MOFs; oc20, oc22 and oc25 tasks for catalysis.</span><b class="w">Watch</b><span>Tasks use different levels of theory, so never mix their energies; weights are gated on Hugging Face.</span></div>
+<p class="use">Code: fairchem-core.</p></div>
+</div>
+</div></div>
+
+<hr>
+<div class="band" id="pg-arch-compare"><div class="wrap">
+<h2>MACE, NequIP, Allegro and UMA compared</h2>
+<p class="sub">All four are equivariant, work on local neighbour graphs and predict an energy whose gradient gives the forces. They differ in what you get (an architecture to train or a pretrained model), how they build many-body information, how far each atom sees, and how they scale.</p>
+<div class="scroll"><table><thead><tr><th></th><th>NequIP</th><th>MACE</th><th>Allegro</th><th>UMA</th></tr></thead><tbody>
+<tr><td><b>What it is</b></td><td>Architecture you train on your data</td><td>Architecture, plus pretrained checkpoints (MACE-MP-0 and others)</td><td>Architecture you train on your data</td><td>A pretrained foundation model (eSEN backbone)</td></tr>
+<tr><td><b>Many-body terms</b></td><td>2-body tensor-product messages; higher order comes from stacking layers</td><td>ACE-style products of the summed neighbour information: 4-body per layer</td><td>Features on edges, updated from the central atom's own environment</td><td>Equivariant message passing, with a mixture of expert weights chosen per system</td></tr>
+<tr><td><b>Layers</b></td><td>Several, depending on configuration</td><td>2 by default</td><td>Several, all within one cutoff</td><td>Several</td></tr>
+<tr><td><b>How far an atom sees</b></td><td class="n">layers × r<sub>c</sub></td><td class="n">2 × r<sub>c</sub></td><td class="n">1 × r<sub>c</sub> (strictly local)</td><td class="n">layers × r<sub>c</sub></td></tr>
+<tr><td><b>Energy</b></td><td>Sum of atomic energies <span class="m">E<sub>i</sub></span></td><td>Sum of atomic energies <span class="m">E<sub>i</sub></span></td><td>Sum of pair energies <span class="m">E<sub>ij</sub></span></td><td>Sum of atomic energies <span class="m">E<sub>i</sub></span></td></tr>
+<tr><td><b>Strength</b></td><td>Very data-efficient; stable MD</td><td>Accurate with few layers; easy fine-tuning from MACE-MP</td><td>Scales to very large systems across many GPUs</td><td>Works out of the box across molecules, materials and catalysts</td></tr>
+<tr><td><b>Main limitation</b></td><td>Slower; message passing complicates multi-GPU MD</td><td>Still reaches 2 × r<sub>c</sub>; large models need GPUs</td><td>Sees nothing beyond r<sub>c</sub>, so the cutoff choice matters more</td><td>Not trained on your chemistry or functional; validate or fine-tune</td></tr>
+<tr><td><b>Code</b></td><td><code>nequip</code></td><td><code>mace-torch</code></td><td><code>allegro</code> (NequIP extension)</td><td><code>fairchem-core</code></td></tr>
+</tbody></table></div>
+<div class="pick" style="margin-top:26px">
+<div><h4>NequIP vs MACE: where many-body physics comes from</h4><p>NequIP's messages are 2-body, so it builds higher-order interactions through depth. MACE multiplies the summed neighbour information inside each layer (correlation order 3, so 4-body), which is why two layers are usually enough and the model stays fast.</p></div>
+<div><h4>NequIP vs Allegro: accuracy against scaling</h4><p>Allegro keeps the equivariant machinery but drops atom-to-atom message passing, so an atom's energy depends only on atoms within one cutoff. In multi-GPU MD each GPU then needs only a thin boundary layer from its neighbours. The cost is that nothing beyond r<sub>c</sub> is seen.</p></div>
+<div><h4>Trained by you vs pretrained</h4><p>You train NequIP, MACE or Allegro on your own DFT, or fine-tune MACE from MACE-MP-0. UMA arrives trained on hundreds of millions of structures; the task picks the DFT level (oc20 for catalysis, omat for bulk, omol for molecules), so never compare energies across tasks.</p></div>
+</div>
+<p class="note" style="margin-top:18px">A common question is why Allegro over NequIP. The answer: similar accuracy with strict locality that scales to large interface and nanoparticle simulations, as long as the cutoff covers the relevant physics.</p>
+</div></div>
+
+<hr>
+<div class="band" id="params"><div class="wrap">
+<h2>How many parameters each one has</h2>
+<p class="sub">NequIP, MACE and Allegro are architectures, so their size depends on the chosen hyperparameters. These counts come from loading the published MACE and SevenNet checkpoints, and building NequIP and Allegro from their library presets and defaults (Cu, C and O, 5 Å cutoff) with <code>nequip</code> 0.19.2 and <code>nequip-allegro</code> 0.8.3. UMA's counts come from its official README.</p>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Configuration</th><th>Parameters</th><th>Layers</th><th>Cutoff</th></tr></thead><tbody>
+<tr><td>NequIP</td><td>Library defaults (l<sub>max</sub> 1, 32 features)</td><td class="n">438,400</td><td>4</td><td class="n">5 Å</td></tr>
+<tr><td>NequIP</td><td>Preset S</td><td class="n">613,600</td><td>2</td><td class="n">5 Å</td></tr>
+<tr><td>NequIP</td><td>Preset M</td><td class="n">3.19 M</td><td>4</td><td class="n">5 Å</td></tr>
+<tr><td>NequIP</td><td>Preset L</td><td class="n">6.83 M</td><td>6</td><td class="n">5 Å</td></tr>
+<tr><td>NequIP</td><td>Preset XL</td><td class="n">32.1 M</td><td>6</td><td class="n">5 Å</td></tr>
+<tr><td>NequIP-based</td><td>SevenNet-0</td><td class="n">842,623</td><td>—</td><td class="n">5 Å</td></tr>
+<tr><td>NequIP-based</td><td>SevenNet-l3i5</td><td class="n">1.17 M</td><td>—</td><td class="n">5 Å</td></tr>
+<tr><td>MACE</td><td>MACE-MP-0 small (scalar features only)</td><td class="n">3.85 M</td><td>2</td><td class="n">6 Å</td></tr>
+<tr><td>MACE</td><td>MACE-MP-0 medium (scalars + vectors)</td><td class="n">4.69 M</td><td>2</td><td class="n">6 Å</td></tr>
+<tr><td>MACE</td><td>MACE-MP-0 large (256 channels)</td><td class="n">15.8 M</td><td>2</td><td class="n">4.5 Å</td></tr>
+<tr><td>MACE</td><td>MACE-MPA-0 medium (current mace-torch default)</td><td class="n">9.06 M</td><td>2</td><td class="n">6 Å</td></tr>
+<tr><td>Allegro</td><td>Library defaults, l<sub>max</sub> 1</td><td class="n">47,936</td><td>2</td><td class="n">5 Å</td></tr>
+<tr><td>Allegro</td><td>Library defaults, l<sub>max</sub> 2</td><td class="n">51,136</td><td>2</td><td class="n">5 Å</td></tr>
+<tr><td>Allegro</td><td>Library defaults, l<sub>max</sub> 3</td><td class="n">54,416</td><td>2</td><td class="n">5 Å</td></tr>
+<tr><td>UMA</td><td>UMA-S 1.2.1</td><td class="n">6.6 M active / 290 M total</td><td>—</td><td>—</td></tr>
+<tr><td>UMA</td><td>UMA-M 1.1</td><td class="n">50 M active / 1.4 B total</td><td>—</td><td>—</td></tr>
+</tbody></table></div>
+<div class="pick" style="margin-top:24px">
+<div><h4>Allegro is tiny by default</h4><p>About 50,000 parameters, roughly 100× fewer than MACE-MP-0, because there is no atom-to-atom message passing. Production Allegro models are usually configured much wider, so treat this as a floor.</p></div>
+<div><h4>Depth and l<sub>max</sub> set NequIP's size</h4><p>Going from preset S (l<sub>max</sub> 1, 2 layers) to L (l<sub>max</sub> 3, 6 layers) multiplies parameters about 11×. MACE instead stays at 2 layers and grows by channel width.</p></div>
+<div><h4>Parameters are not speed</h4><p>Equivariant models spend most of their time on tensor products for every edge, which grow with l<sub>max</sub> and neighbour count. UMA's experts keep its per-structure cost close to a 6.6 M-parameter model.</p></div>
+</div>
+<p class="note" style="margin-top:16px">With 89 element types instead of 3, NequIP and Allegro counts rise by only about 3,000–5,500 parameters. The NequIP S–XL presets match the sizes of its 2026 foundation models, according to the library. For scale, the toy model in Day 4 has 452 parameters.</p>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<h2>Side by side</h2>
+<p class="sub">Receptive field is how far away an atom can be and still change <span class="m">E<sub>i</sub></span>. For message-passing models it is about T × <span class="m">r<sub>c</sub></span> for T layers.</p>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Family</th><th>Features carry</th><th>Body order of the basic unit</th><th>Receptive field</th><th>Fitting</th></tr></thead><tbody>
+<tr><td>Behler–Parrinello, ANI</td><td>Descriptor + NN</td><td>Distances, angles</td><td>2 and 3 (inputs), nonlinear network</td><td class="n">r<sub>c</sub></td><td>Neural network</td></tr>
+<tr><td>Deep Potential</td><td>Descriptor + NN</td><td>Distances, angles via R̃</td><td>3-body in descriptor</td><td class="n">r<sub>c</sub></td><td>Neural network</td></tr>
+<tr><td>GAP-SOAP</td><td>Kernel</td><td>Full angular density (invariant)</td><td>3 (power spectrum)</td><td class="n">r<sub>c</sub></td><td>Gaussian process</td></tr>
+<tr><td>MTP, ACE</td><td>Linear</td><td>Body-ordered invariants</td><td>Chosen, ν + 1</td><td class="n">r<sub>c</sub></td><td>Linear / least squares</td></tr>
+<tr><td>SchNet</td><td>Invariant MPNN</td><td>Distances</td><td>2 per layer</td><td class="n">T × r<sub>c</sub></td><td>Neural network</td></tr>
+<tr><td>DimeNet</td><td>Invariant MPNN</td><td>Distances, angles</td><td>3 per layer</td><td class="n">T × r<sub>c</sub></td><td>Neural network</td></tr>
+<tr><td>M3GNet, CHGNet</td><td>Invariant MPNN</td><td>Distances, angles</td><td>3 per layer</td><td class="n">T × r<sub>c</sub></td><td>Neural network</td></tr>
+<tr><td>PaiNN, NequIP</td><td>Equivariant MPNN</td><td>Vectors (PaiNN), tensors (NequIP)</td><td>2 per layer</td><td class="n">T × r<sub>c</sub></td><td>Neural network</td></tr>
+<tr><td>MACE</td><td>Equivariant MPNN</td><td>Tensors</td><td>4 per layer (correlation 3)</td><td class="n">2 × r<sub>c</sub> by default</td><td>Neural network</td></tr>
+<tr><td>Allegro</td><td>Equivariant, local</td><td>Edge tensors</td><td>Grows with layers, within one sphere</td><td class="n">r<sub>c</sub></td><td>Neural network</td></tr>
+<tr><td>Orb</td><td>GNN, no built-in symmetry</td><td>Learned from rotated data</td><td>2 per layer</td><td class="n">T × r<sub>c</sub></td><td>Neural network</td></tr>
+<tr><td>UMA (eSEN)</td><td>Equivariant MPNN + experts</td><td>Tensors</td><td>2 per layer</td><td class="n">T × r<sub>c</sub></td><td>Neural network</td></tr>
+</tbody></table></div>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<h2>Choosing one for catalysis</h2>
+<div class="pick">
+<div><h4>A specific reaction, barrier-level accuracy</h4><p>Train or fine-tune an equivariant model (MACE, NequIP or Allegro) on your own DFT. Fine-tuning a foundation model usually needs the least data.</p></div>
+<div><h4>Large systems or long MD</h4><p>Allegro and Deep Potential scale furthest across GPUs. MACE and NequIP are fine up to tens of thousands of atoms on a few GPUs.</p></div>
+<div><h4>Screening many surfaces</h4><p>Use a foundation model zero-shot (UMA with oc20, MACE-MP-0, SevenNet), then check the leading candidates with DFT.</p></div>
+<div><h4>Very little data, need uncertainty</h4><p>GAP gives Gaussian-process variances; ACE fits quickly and extrapolates gracefully. Committees work for any model.</p></div>
+<div><h4>Charged interfaces, electrochemistry</h4><p>All local models miss long-range electrostatics. Look for models with explicit charges, such as 4th-generation networks, or add a long-range term.</p></div>
+<div><h4>Magnetic oxides</h4><p>CHGNet's magnetic-moment training helps as a starting point. Keep spin settings in your DFT data consistent.</p></div>
+</div>
+<p class="note" style="margin-top:24px">Years are those of each model's first main paper. "Body order of the basic unit" describes one layer or the descriptor, before nonlinearities and depth raise it further. Days 1 and 4 cover the MLIP pipeline, graphs and message passing in detail.</p>
+</div></div>
+
+</div></div><div class="mwrap">
+<div class="sect">
+<div><h4 id="read">Read</h4>
+<ol class="refs"><li><a href="https://doi.org/10.1038/s41467-023-36329-y">Musaelian et al., "Learning local equivariant representations for large-scale atomistic dynamics", <i>Nat. Commun.</i> 14, 579 (2023)</a> <span class="why">— Allegro</span></li><li><a href="https://doi.org/10.1021/acs.chemrev.0c00868">Behler, "Four generations of high-dimensional neural network potentials", <i>Chem. Rev.</i> 121, 10037 (2021)</a> <span class="why">— how the field developed</span></li><li><a href="https://doi.org/10.1063/5.0297006">Batatia et al., "A foundation model for atomistic materials chemistry", <i>J. Chem. Phys.</i> 163, 184110 (2025)</a> <span class="why">— MACE-MP-0</span></li><li><a href="https://doi.org/10.52202/085713-4310">Wood et al., "UMA: a family of universal models for atoms", NeurIPS 38 (2025)</a> <span class="why">— mixture of linear experts over 500 M structures</span></li><li><a href="https://doi.org/10.1038/s41570-025-00793-5">Yuan et al., "Foundation models for atomistic simulation of chemistry and materials", <i>Nat. Rev. Chem.</i> 10, 212 (2026)</a> <span class="why">— review of universal and foundation models</span></li></ol>
+</div>
+<div><h4 id="lab">Lab: compare three architectures on one system</h4>
+<ol class="lab"><li>Load MACE-MP-0, SevenNet-0 and UMA (oc20 or omat task) as ASE calculators.</li><li>For one structure of yours, compare energies after relaxation, forces on a rattled copy, and wall time per step for 100, 1,000 and 10,000 atoms.</li><li>Count parameters with <code>sum(p.numel() for p in model.parameters())</code>.</li><li>Write one paragraph recommending an architecture for your project.</li></ol></div>
+</div>
+<div class="sect">
+<div><h4 id="problems">Problems</h4><div class="probs">
+<details class="pb"><summary><b>5.1</b> Allegro's library defaults give about 51,000 parameters and MACE-MP-0 medium about 4.69 M. Does that make Allegro about 90× faster? Explain.</summary><div class="sol"><p>No. Cost per step in equivariant models is dominated by tensor products evaluated on every edge, which scale with l<sub>max</sub>, channel width and neighbour count, not with stored weights. A small Allegro model can be fast, but the ratio of speeds is not the ratio of parameters. Measure atom-steps per second on your hardware.</p></div></details>
+<details class="pb"><summary><b>5.2</b> UMA-S has 6.6 M active and 290 M total parameters. What does each number control?</summary><div class="sol"><p>Active parameters set the cost of evaluating one structure: the expert weights are blended into a single set before running. Total parameters set what the model can store across chemistries and tasks, and its memory footprint on disk.</p></div></details>
+<details class="pb"><summary><b>5.3</b> You need 1 ns of MD on 200,000 atoms of an interface on 8 GPUs. Rank MACE, NequIP and Allegro and justify.</summary><div class="sol"><p>Allegro first: strictly local, so each GPU needs only a 1×r<sub>c</sub> halo and communication stays small. MACE second: 2 layers means a 2×r<sub>c</sub> halo. NequIP third if it uses 3–5 layers. Validate the chosen cutoff, since a local model sees nothing beyond it.</p></div></details>
+</div></div>
+<div><h4 id="check">Check yourself</h4><ul class="chk"><li>What does MACE add to NequIP, and what does Allegro remove?</li><li>Why do direct-force models break NVE energy conservation?</li><li>What does a UMA "task" select?</li><li><b>Week 1 deliverable:</b> a two-page note explaining an MLIP of your choice from data to forces, with your Day 1 and Day 5 results.</li></ul></div>
+</div>
+</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-04.html"><small>← Previous</small><span>Day 4: Graphs and message passing</span></a><a class="nx" href="day-06.html"><small>Next →</small><span>Day 6: Training: losses, splits, metrics and learning curves</span></a></nav>
+</main>
+<footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
+<script src="assets/course.js"></script>
+<script>
+
+{
+const C={ink:'var(--ink)',b:'var(--blue)',b2:'var(--blue2)',bt:'var(--bluet)',o:'var(--org)',ot:'var(--orgt)',a:'var(--atom)',ad:'var(--atomd)',s:'var(--soft)',p:'var(--panel)',l:'var(--line)'};
+let mid=0;
+const mk=(col)=>{const id='m'+(mid++);return [id,`<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker>`]};
+const A=(x,y,r,f=C.ad)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const L=(x1,y1,x2,y2,c=C.ad,w=1.6,d='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${d?`stroke-dasharray="${d}"`:''}/>`;
+const T=(x,y,s,sz=14,an='middle',mi=true,col)=>`<text x="${x}" y="${y}" font-size="${sz}" text-anchor="${an}" ${mi?'class="mi"':''} ${col?`style="fill:${col}"`:''}>${s}</text>`;
+const Bx=(x,y,w,h,f=C.bt,s=C.b)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${f}" stroke="${s}" stroke-width="1.4"/>`;
+const bars=(x,y,vals,w=7,h=46,col=C.b,gap=3)=>vals.map((v,k)=>`<rect x="${x+k*(w+gap)}" y="${y+h-v*h}" width="${w}" height="${v*h}" rx="1.5" fill="${col}"/>`).join('');
+const nn=(x,y,cols,h=70,dx=20)=>{let s='';const pts=cols.map((n,c)=>Array.from({length:n},(_,k)=>[x+c*dx,y+(k+.5)*h/n]));for(let c=0;c<pts.length-1;c++)pts[c].forEach(p=>pts[c+1].forEach(q=>s+=L(p[0],p[1],q[0],q[1],C.b2,.8)));pts.flat().forEach(p=>s+=A(p[0],p[1],4,C.b));return s};
+const arrow=(x1,y1,x2,y2,c=C.b)=>{const [id,m]=mk(c);return `<defs>${m}</defs><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2" marker-end="url(#${id})"/>`};
+const S={};
+S.bp=()=>{let s='';const i=[58,92];s+=`<circle cx="${i[0]}" cy="${i[1]}" r="26" fill="none" stroke="${C.o}" stroke-dasharray="3 3"/><circle cx="${i[0]}" cy="${i[1]}" r="44" fill="none" stroke="${C.o}" stroke-dasharray="3 3"/>`;
+ const nb=[[84,70],[36,60],[30,118],[80,126],[100,96]];nb.forEach(p=>s+=L(i[0],i[1],p[0],p[1]));nb.forEach(p=>s+=A(p[0],p[1],8));s+=A(i[0],i[1],10,C.b);
+ s+=`<path d="M ${i[0]+14} ${i[1]-10} A 18 18 0 0 0 ${i[0]-8} ${i[1]-15}" fill="none" stroke="${C.o}" stroke-width="2"/>`+T(i[0]+2,i[1]-24,'θ',14);
+ s+=T(58,170,'symmetry functions',12,'middle',false,C.s);
+ s+=arrow(112,92,128,92)+bars(134,68,[.8,.5,.9,.35,.65,.45],6,48,C.o,2)+T(152,134,'G<tspan font-size="10" dy="4">i</tspan>',15);
+ s+=arrow(178,92,192,92)+nn(200,57,[3,4,4,1],70,20)+T(230,148,'element net',12,'middle',false,C.s)+arrow(264,92,276,92)+T(288,97,'E<tspan font-size="10" dy="4">i</tspan>',15);return s};
+S.dp=()=>{let s='';for(let r=0;r<6;r++)for(let c=0;c<4;c++)s+=`<rect x="${14+c*13}" y="${40+r*13}" width="12" height="12" fill="${c?C.ot:C.bt}" stroke="${C.l}"/>`;
+ s+=T(40,30,'R̃<tspan font-size="10" dy="4">i</tspan>',15)+T(8,136,'s, sx/r, sy/r, sz/r',10.5,'start',false,C.s);
+ s+=arrow(70,80,86,80)+nn(92,52,[1,3,4],60,18)+T(112,128,'embed G(s)',12,'middle',false,C.s);
+ s+=arrow(134,80,152,80);for(let r=0;r<4;r++)for(let c=0;c<4;c++)s+=`<rect x="${158+c*11}" y="${58+r*11}" width="10" height="10" fill="${C.b}" fill-opacity="${.25+((r*3+c*5)%7)/9}"/>`;s+=T(180,118,'D<tspan font-size="10" dy="4">i</tspan>',15);
+ s+=arrow(206,80,220,80)+nn(226,52,[4,4,1],60,18)+T(276,85,'E<tspan font-size="10" dy="4">i</tspan>',15);return s};
+S.gap=()=>{let s='';const i=[60,90];const nb=[[88,68],[34,64],[40,122],[90,118],[104,92]];
+ nb.forEach(p=>{[16,11,6].forEach((r,k)=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${C.o}" fill-opacity="${.15+k*.15}"/>`)});s+=A(i[0],i[1],9,C.b)+T(60,160,'neighbour density ρ<tspan font-size="9" dy="4">i</tspan>',12,'middle',false,C.s);
+ s+=arrow(122,90,138,90)+bars(144,64,[.5,.9,.3,.7,.6,.4],6,50,C.b,2)+T(164,134,'p<tspan font-size="10" dy="4">i</tspan>',15);
+ const sp=[[232,40],[268,70],[236,140],[272,120]],pi=[220,92];sp.forEach(q=>s+=L(pi[0],pi[1],q[0],q[1],C.b2,1.4,'4 3')+A(q[0],q[1],6,C.ad));s+=arrow(192,92,208,92)+A(pi[0],pi[1],7,C.b)+T(252,96,'k',15)+T(244,160,'α<tspan font-size="9" dy="4">s</tspan> k(p<tspan font-size="9" dy="4">i</tspan>, p<tspan font-size="9" dy="4">s</tspan>)',13);return s};
+S.ace=()=>{let s='';const m=(cx,pts,lab,c)=>{let t='';pts.forEach((p,k)=>pts.forEach((q,n)=>{if(n>k)t+=L(cx+p[0],90+p[1],cx+q[0],90+q[1],C.b2,1.4)}));pts.forEach((p,k)=>t+=A(cx+p[0],90+p[1],k?7:9,k?C.ad:C.b));return t+T(cx,148,lab,13,'middle',false,C.s)+T(cx-28,92,c,15,'end')};
+ s+=m(62,[[0,10],[0,-30]],'2-body','c₁');s+=T(92,96,'+',18,'middle',false);s+=m(150,[[-14,14],[16,12],[2,-26]],'3-body','c₂');s+=T(184,96,'+',18,'middle',false);
+ s+=m(240,[[-16,18],[18,18],[0,-28],[8,4]],'4-body','c₃');s+=T(150,30,'E<tspan font-size="10" dy="4">i</tspan><tspan dy="-4"> = Σ c</tspan><tspan font-size="10" dy="4">ν</tspan><tspan dy="-4"> B</tspan><tspan font-size="10" dy="4">ν</tspan>',15);return s};
+S.schnet=()=>{let s='';s+=A(36,92,10,C.ad)+bars(18,40,[.6,.3,.8,.5],6,30,C.b,2)+T(36,126,'h<tspan font-size="10" dy="4">j</tspan>',14);
+ s+=T(98,34,'r<tspan font-size="10" dy="4">ij</tspan>',14)+arrow(98,44,98,60,C.o)+Bx(76,62,46,24,C.ot,C.o)+T(99,79,'RBF',11,'middle',false);
+ s+=arrow(99,88,99,104,C.o)+Bx(70,106,58,26,C.ot,C.o)+T(99,124,'filter net',11,'middle',false)+T(99,150,'W(r<tspan font-size="9" dy="4">ij</tspan><tspan dy="-4">)</tspan>',13);
+ s+=arrow(50,92,144,92)+`<circle cx="152" cy="92" r="10" fill="${C.p}" stroke="${C.ink}"/>`+T(152,97,'⊙',14,'middle',false)+L(128,119,148,102,C.o,2);
+ s+=arrow(164,92,206,92)+A(220,92,11,C.b)+T(220,126,'h<tspan font-size="10" dy="4">i</tspan>',14)+T(186,84,'Σ<tspan font-size="10" dy="4">j</tspan>',14);
+ s+=`<path d="M 238 80 C 280 40, 280 140, 238 104" fill="none" stroke="${C.b2}" stroke-width="1.6" stroke-dasharray="4 3"/>`+T(268,160,'× T blocks',12,'middle',false,C.s);return s};
+S.dime=()=>{let s='';const k=[50,130],j=[140,60],i=[240,120];const [id,m]=mk(C.b);s+=`<defs>${m}</defs>`;
+ s+=`<line x1="${k[0]+10}" y1="${k[1]-8}" x2="${j[0]-12}" y2="${j[1]+9}" stroke="${C.b}" stroke-width="3" marker-end="url(#${id})"/><line x1="${j[0]+12}" y1="${j[1]+7}" x2="${i[0]-12}" y2="${i[1]-7}" stroke="${C.b}" stroke-width="3" marker-end="url(#${id})"/>`;
+ s+=A(k[0],k[1],10)+A(j[0],j[1],10)+A(i[0],i[1],11,C.b)+T(k[0]-14,k[1]+20,'k',15)+T(j[0],j[1]-18,'j',15)+T(i[0]+16,i[1]+20,'i',15);
+ s+=T(80,84,'m<tspan font-size="10" dy="4">kj</tspan>',14)+T(200,78,'m<tspan font-size="10" dy="4">ji</tspan>',14);
+ s+=`<path d="M ${j[0]-14} ${j[1]+20} A 26 26 0 0 0 ${j[0]+22} ${j[1]+14}" fill="none" stroke="${C.o}" stroke-width="2.2"/>`+T(j[0]+4,j[1]+44,'α<tspan font-size="10" dy="4">kji</tspan>',15,'middle',true,C.o);
+ s+=A(60,40,8,C.a)+L(68,44,128,58,C.a,1.2,'4 3')+T(150,166,'messages live on edges',12,'middle',false,C.s);return s};
+S.m3g=()=>{let s='';const p=[[40,120],[90,60],[150,110],[205,55],[250,120],[120,160]];const e=[[0,1],[1,2],[2,3],[3,4],[2,4],[0,5],[5,2],[1,3]];
+ e.forEach(([a,b])=>s+=L(p[a][0],p[a][1],p[b][0],p[b][1],C.ad,1.6));s+=L(p[1][0],p[1][1],p[2][0],p[2][1],C.b,4);
+ s+=`<path d="M ${p[2][0]-14} ${p[2][1]-16} A 20 20 0 0 1 ${p[2][0]+18} ${p[2][1]-12}" fill="none" stroke="${C.o}" stroke-width="2.2"/>`+T(p[2][0]+2,p[2][1]-26,'θ',15,'middle',true,C.o);
+ p.forEach((q,k)=>s+=A(q[0],q[1],k===2?11:9,k===2?C.b:C.ad));s+=T(116,80,'e<tspan font-size="10" dy="4">ij</tspan>',14);
+ s+=arrow(250,104,250,74,C.o)+T(256,68,'μ<tspan font-size="10" dy="4">i</tspan>',14,'start',true,C.o)+T(244,166,'CHGNet: magmom',11,'end',false,C.s);return s};
+S.nequip=()=>{let s='';const atom=(x,y,lab)=>{let t=A(x,y,12,lab==='i'?C.b:C.ad);t+=bars(x-26,y-62,[.8,.4,.6],6,26,C.b,2);const [id,m]=mk(C.o);t+=`<defs>${m}</defs>`+`<line x1="${x+4}" y1="${y-34}" x2="${x+22}" y2="${y-56}" stroke="${C.o}" stroke-width="2.2" marker-end="url(#${id})"/><line x1="${x+12}" y1="${y-30}" x2="${x+34}" y2="${y-36}" stroke="${C.o}" stroke-width="2.2" marker-end="url(#${id})"/>`;t+=`<ellipse cx="${x}" cy="${y+34}" rx="18" ry="8" transform="rotate(-25 ${x} ${y+34})" fill="none" stroke="${C.o}" stroke-width="2"/>`+T(x,y+62,lab==='i'?'h<tspan font-size="10" dy="4">i</tspan>':'h<tspan font-size="10" dy="4">j</tspan>',14);return t};
+ s+=atom(52,96,'j')+atom(238,96,'i');s+=T(30,24,'l=0',11,'middle',false,C.s)+T(84,24,'l=1',11,'middle',false,C.s)+T(84,148,'l=2',11,'start',false,C.s);
+ s+=arrow(70,96,116,96)+`<circle cx="134" cy="96" r="16" fill="${C.bt}" stroke="${C.b}"/>`+T(134,102,'⊗',16,'middle',false)+T(134,138,'Y(r̂<tspan font-size="9" dy="4">ij</tspan><tspan dy="-4">) · R(r</tspan><tspan font-size="9" dy="4">ij</tspan><tspan dy="-4">)</tspan>',12)+arrow(152,96,218,96);return s};
+S.mace=()=>{let s='';const js=[[26,40],[18,90],[28,140]];js.forEach(p=>s+=A(p[0],p[1],9)+arrow(p[0]+10,p[1]+(90-p[1])*.1,70,90+(p[1]-90)*.25));
+ s+=Bx(72,72,40,36)+T(92,96,'A<tspan font-size="10" dy="4">i</tspan>',15)+T(92,128,'Σ over j',11,'middle',false,C.s);
+ s+=arrow(114,90,130,90);[0,1,2].forEach(k=>{s+=Bx(134+k*36,74,24,32,C.bt,C.b)+T(146+k*36,96,'A',14);if(k<2)s+=T(164+k*36,95,'×',13,'middle',false)});
+ s+=T(184,62,'correlation order 3',11,'middle',false,C.s)+arrow(240,90,254,90)+Bx(256,72,34,36,C.ot,C.o)+T(273,96,'B<tspan font-size="10" dy="4">i</tspan>',15)+T(273,128,'4-body',11,'middle',false,C.s)+T(150,160,'× 2 layers',12,'middle',false,C.s);return s};
+S.allegro=()=>{let s='';const i=[100,92],rc=66;s+=`<circle cx="${i[0]}" cy="${i[1]}" r="${rc}" fill="${C.bt}" fill-opacity=".5" stroke="${C.b}" stroke-dasharray="5 4"/>`;
+ const nb=[[100,40],[150,70],[146,130],[64,138],[50,70]];nb.forEach(p=>{s+=L(i[0],i[1],p[0],p[1],C.o,5);const mx=(i[0]+p[0])/2,my=(i[1]+p[1])/2;s+=`<rect x="${mx-4}" y="${my-4}" width="8" height="8" fill="${C.b}"/>`});nb.forEach(p=>s+=A(p[0],p[1],8));s+=A(i[0],i[1],11,C.b)+T(i[0]+16,i[1]-6,'i',15);
+ s+=A(240,96,10,C.ad)+L(240,96,268,70,C.a,4)+L(240,96,262,130,C.a,4)+A(268,70,7,C.a)+A(262,130,7,C.a)+T(240,124,'k',15)+T(220,40,'no messages',11,'middle',false,C.s)+T(220,54,'between i and k',11,'middle',false,C.s)+T(100,172,'features on edges ij',12,'middle',false,C.s);return s};
+S.orb=()=>{let s='';const mol=(cx,cy,a,op)=>{const r=a*Math.PI/180,pt=[[0,-22],[20,12],[-20,12]].map(([x,y])=>[cx+x*Math.cos(r)-y*Math.sin(r),cy+x*Math.sin(r)+y*Math.cos(r)]);let t='';pt.forEach((p,k)=>pt.forEach((q,n)=>{if(n>k)t+=L(p[0],p[1],q[0],q[1],C.ad,1.4)}));pt.forEach((p,k)=>t+=`<circle cx="${p[0]}" cy="${p[1]}" r="${k?6:8}" fill="${k?C.ad:C.b}" fill-opacity="${op}"/>`);return t};
+ s+=mol(46,62,0,1)+mol(46,124,40,.75)+mol(90,92,-35,.6)+T(66,166,'rotated copies',12,'middle',false,C.s);
+ s+=arrow(116,92,134,92)+Bx(136,70,60,44)+T(166,97,'GNN',13,'middle',false);
+ s+=arrow(198,82,216,60)+arrow(198,102,216,124)+T(220,58,'F direct',12,'start',false)+T(220,74,'fast',11,'start',false,C.s)+T(220,128,'−∂E/∂r',13,'start')+T(220,144,'conserves E',11,'start',false,C.s);return s};
+S.uma=()=>{let s='';[0,1,2,3].forEach(k=>{s+=Bx(18+k*14,30+k*14,70,40,k===3?C.bt:C.p,C.b2)});s+=T(70,104,'W<tspan font-size="10" dy="4">k</tspan>',14)+T(70,124,'expert weights',11,'middle',false,C.s);
+ s+=Bx(120,56,56,40,C.ot,C.o)+T(148,72,'α',14)+T(148,88,'mix',11,'middle',false,C.s)+T(148,140,'Z, task, q, s',12,'middle',true,C.s)+arrow(148,128,148,100,C.o);
+ s+=arrow(104,76,118,76)+arrow(178,76,198,76)+Bx(200,52,80,48)+T(240,72,'eSEN',13,'middle',false)+T(240,90,'one model',11,'middle',false,C.s)+T(240,124,'oc20, omat, omol…',11,'middle',false,C.s);return s};
+document.querySelectorAll('.pg-arch svg[data-k]').forEach(el=>{const f=S[el.dataset.k];if(f)el.innerHTML=f()});
+
+const pts=[
+ {n:'Behler–Parrinello',x:.07,y:.44,loc:1,an:'start'},{n:'ANI',x:.15,y:.37,loc:1,an:'start'},
+ {n:'GAP-SOAP',x:.08,y:.54,loc:1,an:'start'},{n:'MTP, ACE',x:.22,y:.62,loc:1,an:'start'},
+ {n:'Deep Potential',x:.30,y:.48,loc:1,an:'start'},
+ {n:'SchNet',x:.56,y:.12,loc:0,an:'start'},{n:'Orb',x:.88,y:.40,loc:0,an:'end'},
+ {n:'DimeNet',x:.58,y:.50,loc:0,an:'start'},{n:'M3GNet, CHGNet',x:.74,y:.40,loc:0,an:'end'},
+ {n:'PaiNN',x:.80,y:.72,loc:0,an:'end'},{n:'Allegro',x:.55,y:.76,loc:1,an:'start'},
+ {n:'MACE',x:.46,y:.90,loc:0,an:'end'},{n:'NequIP',x:.64,y:.90,loc:0,an:'start'},{n:'UMA',x:.90,y:.86,loc:0,an:'end'}];
+const ms=document.getElementById('pg-arch-mapSvg'),mb=document.getElementById('pg-arch-map');
+const drawMap=()=>{const W=mb.clientWidth,H=mb.clientHeight,narrow=W<560;
+ const m={l:narrow?34:64,r:narrow?12:24,t:22,b:narrow?52:56};const X=v=>m.l+v*(W-m.l-m.r),Y=v=>H-m.b-v*(H-m.t-m.b);
+ let s=`<rect x="${X(0)}" y="${m.t}" width="${X(.4)-X(0)}" height="${H-m.t-m.b}" fill="${C.ot}" fill-opacity=".55"/><rect x="${X(.4)}" y="${m.t}" width="${X(1)-X(.4)}" height="${H-m.t-m.b}" fill="${C.bt}" fill-opacity=".55"/>`;
+ [.33,.66].forEach(v=>s+=L(X(0),Y(v),X(1),Y(v),C.l,1,'4 4'));
+ s+=L(X(0),Y(0),X(1),Y(0),C.ink,1.2)+L(X(0),Y(0),X(0),Y(1),C.ink,1.2);
+ s+=T(X(.2),H-m.b+20,narrow?'fixed descriptor':'fixed descriptor, fitted energy',12,'middle',false)+T(X(.7),H-m.b+20,narrow?'learned (message passing)':'learned features (message passing)',12,'middle',false)+T(X(1),H-8,'how features are built →',12,'end',false,C.s);
+ const yl=[['distances',.15],['+ angles',.5],['vectors, tensors',.84]],yx=m.l-(narrow?14:22);
+ yl.forEach(([t,v])=>{s+=`<text x="${yx}" y="${Y(v)}" font-size="12" text-anchor="middle" transform="rotate(-90 ${yx} ${Y(v)})" style="fill:var(--soft)">${t}</text>`});
+ pts.forEach(p=>{const x=X(p.x),y=Y(p.y);s+=p.loc?`<circle cx="${x}" cy="${y}" r="7" fill="${C.p}" stroke="${C.o}" stroke-width="2.6"/>`:`<circle cx="${x}" cy="${y}" r="7" fill="${C.b}"/>`;
+  const lab=narrow&&p.n==='Behler–Parrinello'?'BP':narrow&&p.n==='M3GNet, CHGNet'?'M3GNet, CHGNet':p.n;const left=narrow&&p.an==='end';s+=`<text x="${left?x-11:x+11}" y="${y+5}" font-size="${narrow?12:14}" font-weight="500" text-anchor="${left?'end':'start'}">${lab}</text>`});
+ ms.setAttribute('viewBox',`0 0 ${W} ${H}`);ms.innerHTML=s;};
+const roM=new ResizeObserver(drawMap);roM.observe(mb);
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 9: Uncertainty and validation · MLIP four-week course</title>
+<meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html">Week 1</a><a href="week-2.html" class="on">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<main>
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-2.html">Week 2</a><span class="sep">›</span><span aria-current="page">Day 9</span></div></nav><article class="day" id="d9"><div class="mwrap">
+<div class="dh"><span class="dn">9</span><h3>Uncertainty and validation</h3><span class="meta">Week 2 · about 3.5 h</span><p class="sum">A low test error is necessary and nowhere near sufficient. Validation shows the model behaves where you will use it; uncertainty tells you when it does not.</p></div>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Compare ensemble, shallow-ensemble and single-model uncertainty methods.</li><li>Check that uncertainties are calibrated.</li><li>Climb the validation ladder from errors to observables.</li><li>Spot the common failure modes of MLIP-MD.</li></ul></div>
+<h4>Uncertainty methods</h4><p>Deep ensembles remain the robust baseline: across rMD17, ammonia and silica glass, mean-variance, evidential and mixture-model single networks did not consistently beat them (Tan 2023). Shallow or last-layer ensembles give most of the benefit at near single-model cost and propagate uncertainty to observables (Kellner &amp; Ceriotti 2024). Readout ensembles and quantile regression add uncertainty to foundation models (Bilbrey 2025). The <a href="learning-schemes.html">field guide</a> derives Gaussian-process variance and committee spread and shows where each can mislead.</p>
+<h4>Calibration</h4><p>An uncertainty is useful only if it predicts the error. Plot |error| against predicted σ in bins; a calibrated model follows the diagonal. Rescale σ by a single factor fitted on validation data if needed.</p>
+<h4>The validation ladder</h4><ol><li>Errors by configuration type, never one global number.</li><li>Stable dynamics: NVE energy drift, no collapsing atoms or melting surfaces in long runs.</li><li>Observables against reference: lattice constants, elastic constants, phonons, adsorption energies, barriers, RDFs, densities.</li><li>Transfer: a new composition, coverage, facet or temperature.</li><li>Uncertainty along production runs, with DFT spot checks.</li></ol>
+<p>MLIP Arena collects physical-consistency tests such as dimer curves and energy conservation across many models (Chiang 2025).</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="committee" style="--fh:280px"><svg role="img" aria-label="Schematic of committee force disagreement along an MD trajectory: a low noisy baseline with three spikes above a threshold line, marked as frames to send to DFT"></svg></div><figcaption><b>Figure 9.1</b> Committee disagreement along MD (schematic). Spikes mark configurations unlike the training data.</figcaption></figure>
+<div class="warn" style="margin-top:16px">Common failures: atoms fusing at short range (a "hole" in the PES), surfaces melting far below the melting point, slow energy drift from discontinuous forces, and drifting density in molecular liquids. Each passes a low test error.</div></div></div>
+<div class="sect">
+<div><h4 id="read">Read</h4>
+<ol class="refs"><li><a href="https://doi.org/10.1038/s41524-023-01180-8">Tan et al., "Single-model uncertainty quantification in neural network potentials does not consistently outperform model ensembles", <i>npj Comput. Mater.</i> 9, 225 (2023)</a> <span class="why">— ensembles as the baseline</span></li><li><a href="https://doi.org/10.1088/2632-2153/ad594a">Kellner &amp; Ceriotti, "Uncertainty quantification by direct propagation of shallow ensembles", <i>Mach. Learn.: Sci. Technol.</i> 5, 035006 (2024)</a> <span class="why">— cheap ensembles and error propagation</span></li><li><a href="https://doi.org/10.1038/s41524-025-01572-y">Bilbrey et al., "Uncertainty quantification for neural network potential foundation models", <i>npj Comput. Mater.</i> 11, 109 (2025)</a> <span class="why">— uncertainty for MACE-MP-0</span></li><li><a href="https://doi.org/10.52202/085713-4410">Chiang et al., "MLIP Arena", NeurIPS 38 (2025)</a> <span class="why">— physical-consistency benchmarks</span></li></ol>
+</div>
+<div><h4 id="lab">Lab: break your model on purpose</h4>
+<ol class="lab"><li>Run 50 ps NVE with your Day 6 model; plot total energy and fit the drift in meV/atom/ps.</li><li>Compute a dimer curve for each element pair from 0.5 Å to r<sub>c</sub>; look for unphysical minima at short range.</li><li>Run MD 300 K above your target temperature; watch for collapse; record when the committee spread spikes.</li><li>Make a calibration plot of |error| against committee σ on your test set.</li></ol></div>
+</div>
+<div class="sect">
+<div><h4 id="problems">Problems</h4><div class="probs">
+<details class="pb"><summary><b>9.1</b> In 50 ps of NVE MD on 512 atoms, total energy rises linearly by 0.26 eV. Compute the drift in meV/atom/ps. Is it acceptable?</summary><div class="sol"><p>0.26 eV / 512 / 50 ps = 1.0×10⁻⁵ eV/atom/ps = 0.01 meV/atom/ps. Fine for a 50 ps run, but over 1 ns it accumulates 10 meV/atom. In NVE, where about 3k<sub>B</sub>T is stored per atom, that heats the system by roughly 40 K. For nanosecond NVE runs, halve the time step, check force smoothness and precision (float32), or use a thermostat; aim for drift well below this.</p></div></details>
+<details class="pb"><summary><b>9.2</b> In one bin your model predicts σ = 0.05 eV/Å, but the RMSE of frames in that bin is 0.12 eV/Å. What do you do?</summary><div class="sol"><p>The model is overconfident by about 2.4×. Fit a calibration factor on validation data (σ′ = 2.4σ) and use σ′ for thresholds. If the factor varies strongly between bins or configuration types, the uncertainty is also poorly ranked; switch to a larger or more diverse ensemble.</p></div></details>
+<details class="pb"><summary><b>9.3</b> A dimer curve for O–O shows a minimum at 0.9 Å, 3 eV below the true O₂ minimum. Why did training miss it, and how do you fix it?</summary><div class="sol"><p>No training structure had O atoms that close, so the model extrapolated freely. Add very short-distance configurations, such as compressed dimers and high-temperature collisions, to the data, or add a physical repulsive baseline (for example ZBL) that dominates at short range.</p></div></details>
+</div></div>
+<div><h4 id="check">Check yourself</h4><ul class="chk"><li>Why do ensembles remain the baseline for uncertainty?</li><li>What does a calibration plot show?</li><li>Name three failures that a low test error does not catch.</li><li>Which rung of the ladder matters most for your project?</li></ul></div>
+</div>
+</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-08.html"><small>← Previous</small><span>Day 8: Data generation and active learning</span></a><a class="nx" href="day-10.html"><small>Next →</small><span>Day 10: Beyond locality: charges, fields, higher-level theory and quantum nuclei</span></a></nav>
+</main>
+<footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
+<script src="assets/course.js"></script>
+</body>
+</html>

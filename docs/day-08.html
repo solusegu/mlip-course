@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 8: Data generation and active learning · MLIP four-week course</title>
+<meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html">Week 1</a><a href="week-2.html" class="on">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<main>
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-2.html">Week 2</a><span class="sep">›</span><span aria-current="page">Day 8</span></div></nav><article class="day" id="d8"><div class="mwrap">
+<div class="dh"><span class="dn">8</span><h3>Data generation and active learning</h3><span class="meta">Week 2 · about 4 h</span><p class="sum">Most of the effort in a good potential goes into choosing which structures to compute. Active learning lets the model tell you where it is unsure, so DFT is spent only there.</p></div>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Design a sampling plan for a new system.</li><li>Run query-by-committee active learning and choose a threshold.</li><li>Compare committee, Bayesian and D-optimality selection.</li><li>Decide when to stop.</li></ul></div>
+<h4>Where to sample</h4><p>Start broad and cheap: relaxations, rattled and strained cells, short AIMD at several temperatures, surfaces and defects, and normal-mode displacements for molecules (the ANI approach). Then let the model explore: run MLIP-MD hotter than you need, NEB, metadynamics and structure search, and collect the configurations it finds.</p>
+<h4>How to select</h4><ul><li><b>Query by committee:</b> train 3–5 models with different seeds; select frames where their forces disagree most. ANI-1x reached better accuracy than random sampling with 10% of the data (Smith 2018).</li><li><b>Bayesian uncertainty:</b> Gaussian-process variance in GAP or FLARE decides on the fly when to call DFT during MD.</li><li><b>D-optimality:</b> for linear models such as MTP, measure extrapolation and stop MD before it leaves the trained region (Podryabinkin &amp; Shapeev 2017).</li><li><b>Diversity:</b> among uncertain frames, pick diverse ones (farthest-point or clustering) so one event does not fill the batch.</li></ul>
+<h4>When to stop</h4><p>Stop when new exploration rarely crosses the threshold and the observables you care about, such as a barrier, a diffusion coefficient or a density, stop changing between rounds. Uncertainty-biased MD (Kulichenko 2023) reaches rare configurations faster than plain MD. Try the selection loop yourself in the interactive Figure LS.6 of the <a href="learning-schemes.html">field guide</a>.</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="alloop" style="--fh:360px"><svg role="img" aria-label="Active-learning cycle with five stations: train a committee, explore with MD or NEB, score uncertainty, select frames above threshold, label with DFT, then back to training"></svg></div><figcaption><b>Figure 8.1</b> The active-learning loop. Each round adds tens to hundreds of DFT single points.</figcaption></figure></div></div>
+<div class="sect">
+<div><h4 id="read">Read</h4>
+<ol class="refs"><li><a href="https://doi.org/10.1063/1.5023802">Smith et al., "Less is more: sampling chemical space with active learning", <i>J. Chem. Phys.</i> 148, 241733 (2018)</a> <span class="why">— query by committee; ANI-1x</span></li><li><a href="https://doi.org/10.1016/j.commatsci.2017.08.031">Podryabinkin &amp; Shapeev, "Active learning of linearly parametrized interatomic potentials", <i>Comput. Mater. Sci.</i> 140, 171 (2017)</a> <span class="why">— D-optimality for MTP</span></li><li><a href="https://doi.org/10.1038/s41524-020-0283-z">Vandermause et al., "On-the-fly active learning of interpretable Bayesian force fields for atomistic rare events", <i>npj Comput. Mater.</i> 6, 20 (2020)</a> <span class="why">— FLARE</span></li><li><a href="https://doi.org/10.1016/j.cpc.2020.107206">Zhang et al., "DP-GEN: a concurrent learning platform", <i>Comput. Phys. Commun.</i> 253, 107206 (2020)</a> <span class="why">— automated committee workflow</span></li><li><a href="https://doi.org/10.1038/s43588-023-00406-5">Kulichenko et al., "Uncertainty-driven dynamics for active learning of interatomic potentials", <i>Nat. Comput. Sci.</i> 3, 230 (2023)</a> <span class="why">— bias MD toward uncertain regions</span></li><li><a href="https://doi.org/10.1073/pnas.2110077118">Schran et al., "Machine learning potentials for complex aqueous systems made simple", <i>PNAS</i> 118, e2110077118 (2021)</a> <span class="why">— a practical recipe for liquids and interfaces</span></li></ol>
+</div>
+<div><h4 id="lab">Lab: three rounds of active learning</h4>
+<ol class="lab"><li>Train a committee of 4 MACE models (different seeds) on your Day 6 data.</li><li>Run 20 ps of MLIP-MD at 1.5× your target temperature; compute the force standard deviation per frame.</li><li>Pick the 30 most uncertain, diverse frames; compute DFT single points; retrain.</li><li>Repeat twice; plot the maximum uncertainty and one observable against round number.</li></ol>
+<pre><code>import numpy as np
+F = np.stack([m.get_forces(at) for m in committee])   # (n_models, N, 3)
+sigma = np.linalg.norm(F.std(axis=0), axis=1).max()   # worst atom, eV/Å</code></pre></div>
+</div>
+<div class="sect">
+<div><h4 id="problems">Problems</h4><div class="probs">
+<details class="pb"><summary><b>8.1</b> Your committee's force spread is 0.04 eV/Å on the test set, where true errors average 0.06 eV/Å. Where would you set the selection threshold?</summary><div class="sol"><p>Calibrate first: true error is about 1.5× the committee spread here. A threshold of 2–3× the typical in-distribution spread (0.08–0.12 eV/Å) selects frames whose expected error is 0.12–0.18 eV/Å, which is clearly out of distribution, without flooding DFT with ordinary frames. Check it by computing DFT for a few frames just above and below.</p></div></details>
+<details class="pb"><summary><b>8.2</b> Random sampling needs 100,000 structures for your target accuracy; active learning reaches it with 10% of the data, as in Smith 2018. Each DFT call costs 50 CPU-hours. How many CPU-hours does active learning save, and what does it cost instead?</summary><div class="sol"><p>90,000 × 50 = 4.5 million CPU-hours saved. The cost is the committee training and MLIP exploration between rounds, usually a few GPU-days, and the engineering effort of running the loop.</p></div></details>
+<details class="pb"><summary><b>8.3</b> Why can a committee be confidently wrong, and what protects you?</summary><div class="sol"><p>Committee members share the same training data and architecture biases, so they can agree on the same wrong answer in regions far from data, for example a missing repulsive wall at short distances. Protection: include high-energy and short-distance configurations deliberately, use physically motivated baselines such as ZBL repulsion, and spot-check with DFT.</p></div></details>
+</div></div>
+<div><h4 id="check">Check yourself</h4><ul class="chk"><li>Why explore hotter than your target conditions?</li><li>What is the difference between model and data uncertainty?</li><li>Why add a diversity step after ranking by uncertainty?</li><li>What is your stopping criterion?</li></ul></div>
+</div>
+</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-07.html"><small>← Previous</small><span>Day 7: Foundation models, softening and fine-tuning</span></a><a class="nx" href="day-09.html"><small>Next →</small><span>Day 9: Uncertainty and validation</span></a></nav>
+</main>
+<footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
+<script src="assets/course.js"></script>
+</body>
+</html>

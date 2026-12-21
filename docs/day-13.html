@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 13: Free energies and rare events · MLIP four-week course</title>
+<meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html">Week 1</a><a href="week-2.html">Week 2</a><a href="week-3.html" class="on">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<main>
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-3.html">Week 3</a><span class="sep">›</span><span aria-current="page">Day 13</span></div></nav><article class="day" id="d13"><div class="mwrap">
+<div class="dh"><span class="dn">13</span><h3>Free energies and rare events</h3><span class="meta">Week 3 · about 4 h</span><p class="sum">Barriers and equilibria at finite temperature are free-energy differences. MLIPs make the sampling affordable; enhanced-sampling methods make rare events happen in simulation time.</p></div>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Find minimum-energy paths with NEB and estimate rates with harmonic transition-state theory.</li><li>Explain umbrella sampling, metadynamics and thermodynamic integration.</li><li>Choose collective variables and run PLUMED with an MLIP.</li><li>Monitor uncertainty during biased simulations.</li></ul></div>
+<h4>From 0 K paths to free energies</h4><p>Climbing-image NEB finds the minimum-energy path and its saddle point. Harmonic transition-state theory then gives k = ν exp(−ΔE<sup>‡</sup>/k<sub>B</sub>T) with ν ≈ 10¹²–10¹³ s⁻¹. At finite temperature, entropy, anharmonicity, solvent and competing paths change the barrier: the free-energy profile along a collective variable (CV) is what controls rates (Figure 13.1).</p>
+<h4>Enhanced sampling</h4><ul><li><b>Umbrella sampling:</b> harmonic restraints in windows along the CV, combined by WHAM or MBAR.</li><li><b>Metadynamics:</b> repulsive Gaussians deposited along the CV fill free-energy wells; the well-tempered variant converges smoothly.</li><li><b>Thermodynamic integration and free-energy perturbation:</b> alchemical paths for solvation, binding, and solid free energies.</li></ul>
+<p>MLIP studies of ammonia synthesis and cracking on Fe show that at operando temperatures the "active site" fluctuates and reactions pass through ensembles of transition states, which a single NEB misses (Bonati 2023; Perego 2024).</p>
+<div class="warn">Biased simulations push the system into rare configurations, exactly where the MLIP may be extrapolating. Monitor committee uncertainty along the bias and add those frames by active learning.</div>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="freeE" style="--fh:290px"><svg role="img" aria-label="Schematic energy along a reaction coordinate: a tall dashed NEB barrier at 0 kelvin and a lower solid free-energy profile at temperature, with small Gaussian metadynamics hills filling the initial well"></svg></div><figcaption><b>Figure 13.1</b> A 0 K NEB barrier versus the free-energy profile at temperature (schematic), with metadynamics Gaussians filling the reactant well.</figcaption></figure></div></div>
+<div class="sect">
+<div><h4 id="read">Read</h4>
+<ol class="refs"><li><a href="https://doi.org/10.1063/1.1329672">Henkelman, Uberuaga &amp; Jónsson, "A climbing image nudged elastic band method for finding saddle points and minimum energy paths", <i>J. Chem. Phys.</i> 113, 9901 (2000)</a> <span class="why">— CI-NEB</span></li><li><a href="https://doi.org/10.1073/pnas.202427399">Laio &amp; Parrinello, "Escaping free-energy minima", <i>PNAS</i> 99, 12562 (2002)</a> <span class="why">— metadynamics</span></li><li><a href="https://doi.org/10.1103/PhysRevLett.100.020603">Barducci, Bussi &amp; Parrinello, "Well-tempered metadynamics", <i>Phys. Rev. Lett.</i> 100, 020603 (2008)</a> <span class="why">— the convergent variant</span></li><li><a href="https://doi.org/10.1016/j.cpc.2013.09.018">Tribello et al., "PLUMED 2: new feathers for an old bird", <i>Comput. Phys. Commun.</i> 185, 604 (2014)</a> <span class="why">— the enhanced-sampling plugin</span></li><li><a href="https://doi.org/10.1073/pnas.2313023120">Bonati et al., <i>PNAS</i> 120, e2313023120 (2023)</a> <span class="why">— dynamic active sites for N₂ on Fe(111) with MLIP-MD</span></li><li><a href="https://doi.org/10.1039/d2sc06696c">Yang et al., <i>Chem. Sci.</i> 14, 3913 (2023)</a> <span class="why">— metadynamics of oxygen reduction at Au(100)/water with an MLIP</span></li></ol>
+</div>
+<div><h4 id="lab">Lab: barrier at 0 K and at temperature</h4>
+<ol class="lab"><li>Run CI-NEB for one elementary step in your system (a vacancy hop, an adsorbate hop or a bond scission) with your Day 8 model; check against one DFT NEB.</li><li>Choose a CV (a distance, coordination number or path CV) and run well-tempered metadynamics with PLUMED at your target temperature.</li><li>Compare ΔG<sup>‡</sup> with ΔE<sup>‡</sup>; plot committee uncertainty along the CV.</li></ol></div>
+</div>
+<div class="sect">
+<div><h4 id="problems">Problems</h4><div class="probs">
+<details class="pb"><summary><b>13.1</b> An unbiased run spends 92% of its time in state A and 8% in state B at 500 K. What is ΔG<sub>A→B</sub>?</summary><div class="sol"><p>ΔG = −k<sub>B</sub>T ln(p<sub>B</sub>/p<sub>A</sub>) = −0.04309 eV × ln(0.08/0.92) = −0.04309 × (−2.442) = +0.105 eV. B is about 0.1 eV higher in free energy.</p></div></details>
+<details class="pb"><summary><b>13.2</b> A hop has ΔE<sup>‡</sup> = 0.45 eV and ν = 10¹³ s⁻¹. Compute the rate at 300 K and the mean waiting time. How many hops would 1 ns of MD show?</summary><div class="sol"><p>k = 10¹³ × exp(−0.45/0.02585) = 10¹³ × 2.7×10⁻⁸ = 2.7×10⁵ s⁻¹, waiting time 3.7 μs. In 1 ns you expect about 3×10⁻⁴ hops, essentially none, so you need enhanced sampling or higher temperature.</p></div></details>
+<details class="pb"><summary><b>13.3</b> Two MLIPs give barriers of 0.62 and 0.70 eV for the same step at 500 K. By what factor do their predicted rates differ?</summary><div class="sol"><p>exp(0.08/0.04309) = exp(1.86) = 6.4. An 80 meV disagreement is a factor of 6 in rate at 500 K and 22 at 300 K, so barrier accuracy of 0.05 eV or better matters for kinetics.</p></div></details>
+</div></div>
+<div><h4 id="check">Check yourself</h4><ul class="chk"><li>When does the free-energy barrier differ most from the NEB barrier?</li><li>What makes a good collective variable?</li><li>Why does metadynamics need uncertainty monitoring with MLIPs?</li><li>How would you get the prefactor ν without assuming 10¹³ s⁻¹?</li></ul></div>
+</div>
+</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-12.html"><small>← Previous</small><span>Day 12: Transport: diffusion, conductivity, viscosity and heat</span></a><a class="nx" href="day-14.html"><small>Next →</small><span>Day 14: Thermodynamic and mechanical properties</span></a></nav>
+</main>
+<footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
+<script src="assets/course.js"></script>
+</body>
+</html>

@@ -156,18 +156,26 @@ shell = open(f'{C}/build/shell.html').read()
 figjs = open(f'{C}/build/figs.js').read()
 nprob = weeks.count('class="pb"')
 nfig = weeks.count('<figure class="fg"') + mod_fig_count
-out = (shell.replace('<!--MAP-->', mp).replace('<!--WEEKS-->', weeks).replace('<!--APPX-->', appx)
-       .replace('<!--NPROB-->', str(nprob)).replace('<!--NREF-->', str(len(BIB))).replace('<!--NFIG-->', str(nfig))
+def fill(s):
+    """Replace the value placeholders (counts and computed numbers) in any piece of the course."""
+    return (s.replace('<!--NPROB-->', str(nprob)).replace('<!--NREF-->', str(len(BIB))).replace('<!--NFIG-->', str(nfig))
+            .replace('<!--WATERMODEL-->', water.get('model', 'MACE-MP-0') if water else 'MACE-MP-0')
+            .replace('<!--WATERPEAK-->', f"height {water['peak_g']:.2f} at {water['peak_r']:.2f} Å" if water else 'see the figure')
+            .replace('<!--WATERPS-->', f"{water['prod_ps']:.1f}" if water else '1.2')
+            .replace('<!--SIA-->', f"{props['si_ph']['a']:.3f}").replace('<!--SIG-->', f"{props['si_ph']['gamma_THz'][3]:.1f}")
+            .replace('<!--CUVAC-->', f"{props['cu_vac']['Ev_eV']:.2f}"))
+out = fill(shell.replace('<!--MAP-->', mp).replace('<!--WEEKS-->', weeks).replace('<!--APPX-->', appx)
        .replace('/*MOD_CSS*/', '\n'.join(css for _, (css, b, j) in MODS.values()))
        .replace('/*DATA*/', data_js).replace('/*FIGJS*/', figjs)
        .replace('/*MOD_JS*/', '\n'.join(j for _, (c, b, j) in MODS.values())))
-out = (out.replace('<!--WATERMODEL-->', water.get('model', 'MACE-MP-0') if water else 'MACE-MP-0')
-       .replace('<!--WATERPEAK-->', f"height {water['peak_g']:.2f} at {water['peak_r']:.2f} Å" if water else 'see the figure')
-       .replace('<!--WATERPS-->', f"{water['prod_ps']:.1f}" if water else '1.2')
-          .replace('<!--SIA-->', f"{props['si_ph']['a']:.3f}").replace('<!--SIG-->', f"{props['si_ph']['gamma_THz'][3]:.1f}")
-          .replace('<!--CUVAC-->', f"{props['cu_vac']['Ev_eV']:.2f}"))
 assert '<!--' not in re.sub(r'<!--\s*-->', '', out.split('<style>')[0]) or True
 left = re.findall(r'<!--[A-Z]+[^>]*-->', out)
 open(OUT, 'w').write(out)
 print('days', len(days), 'problems', nprob, 'refs', len(BIB), 'figs', nfig, 'bytes', len(out), 'unreplaced', left[:5])
 json.dump(sorted(k for k, _ in BIB.values()), open(f'{C}/out/dois.json', 'w'))
+
+# ---------- multi-page website (out/site/), built from the same pieces ----------
+sys.path.insert(0, f'{C}/build')
+import pages
+pages.build(C, shell=shell, mp=mp, weeks=weeks, appx=appx, mods=MODS, fill=fill,
+            data_js=data_js, figjs=figjs, nref=len(BIB))

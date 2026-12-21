@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 6: Training: losses, splits, metrics and learning curves · MLIP four-week course</title>
+<meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html">Week 1</a><a href="week-2.html" class="on">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<main>
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-2.html">Week 2</a><span class="sep">›</span><span aria-current="page">Day 6</span></div></nav><article class="day" id="d6"><div class="mwrap">
+<div class="dh"><span class="dn">6</span><h3>Training: losses, splits, metrics and learning curves</h3><span class="meta">Week 2 · about 4 h</span><p class="sum">A training run is a set of choices: how to weight energies against forces, what to normalise, how to split the data and when to stop. Each changes what the model learns.</p></div>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Write the standard loss and choose energy, force and stress weights.</li><li>Split data so that test errors mean something.</li><li>Report errors per configuration type and read a learning curve.</li><li>Set the hyperparameters that matter most: cutoff, width, l<sub>max</sub>, layers.</li></ul></div>
+<div class="eqb">L = λ<sub>E</sub> Σ<sub>s</sub> [(E<sub>s</sub> − E<sub>s</sub><sup>DFT</sup>)/N<sub>s</sub>]² + (λ<sub>F</sub>/3N) Σ<sub>i</sub>|F<sub>i</sub> − F<sub>i</sub><sup>DFT</sup>|² + λ<sub>σ</sub> Σ|σ − σ<sup>DFT</sup>|²</div>
+<p>Energies are compared per atom so large cells do not dominate. Forces supply most labels, so models usually weight them strongly early in training. MACE then raises the energy weight in a second stage, and averages weights (stochastic weight averaging or an exponential moving average), to tighten energies at the end.</p>
+<h4>Normalisation</h4><p>Subtract E0s (Day 2) so the network learns interaction energies. Scale per-atom outputs by the standard deviation of the forces, and divide message sums by the average number of neighbours. These make training stable across systems of very different size.</p>
+<h4>Splits that test what you care about</h4><p>Consecutive MD frames are near-duplicates, so a random split leaks training data into the test set. Split by configuration type, and hold out whole trajectories, compositions, adsorbates or NEB paths as an out-of-distribution test.</p>
+<h4>Metrics and learning curves</h4><p>Report energy MAE or RMSE in meV/atom and force errors in meV/Å, separately for each configuration type. Train on 10%, 30% and 100% of the data. A curve that is still falling says more data will help; a flat curve says the model or the labels are the limit.</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="lcurve" style="--fh:300px"><svg role="img" aria-label="Schematic learning curves of force error against number of training structures on log-log axes: a from-scratch model falls steeply, a fine-tuned foundation model starts lower, both flatten at a floor set by label noise; the zero-shot error is a horizontal line"></svg></div><figcaption><b>Figure 6.1</b> Typical learning curves (schematic). Fine-tuning starts lower and wins when data are scarce; both reach a floor set by noise in the reference labels.</figcaption></figure>
+<div class="scroll" style="margin-top:16px"><table class="t"><thead><tr><th>Hyperparameter</th><th>Typical start</th><th>Effect</th></tr></thead><tbody>
+<tr><td>Cutoff r<sub>c</sub></td><td class="n">5–6 Å</td><td>Reach versus cost (edges grow as r<sub>c</sub>³)</td></tr>
+<tr><td>Channels / width</td><td class="n">64–128</td><td>Capacity; the main size knob in MACE</td></tr>
+<tr><td>l<sub>max</sub></td><td class="n">1–2</td><td>Angular resolution; cost grows steeply</td></tr>
+<tr><td>Layers</td><td class="n">2 (MACE), 3–5 (NequIP)</td><td>Receptive field and body order</td></tr>
+<tr><td>Force weight</td><td class="n">high, then lower</td><td>Balance of energy and force accuracy</td></tr>
+<tr><td>Precision</td><td class="n">float64 for training</td><td>Stability; float32 is fine for MD</td></tr></tbody></table></div></div></div>
+<div class="sect">
+<div><h4 id="read">Read</h4>
+<ol class="refs"><li><a href="https://doi.org/10.1063/5.0160326">Tokita &amp; Behler, "How to train a neural network potential", <i>J. Chem. Phys.</i> 159, 121501 (2023)</a> <span class="why">— step-by-step tutorial on data, training and validation</span></li><li><a href="https://arxiv.org/abs/2206.07697">Batatia et al., "MACE: higher order equivariant message passing neural networks for fast and accurate force fields", NeurIPS (2022)</a> <span class="why">— the MACE paper, including its training protocol</span></li><li><a href="https://doi.org/10.1021/acs.jpcc.4c00028">Maxson et al., "Enhancing the quality and reliability of machine learning interatomic potentials through better reporting practices", <i>J. Phys. Chem. C</i> 128, 6524 (2024)</a> <span class="why">— a checklist of what to report</span></li></ol>
+</div>
+<div><h4 id="lab">Lab: train MACE from scratch</h4>
+<ol class="lab"><li>Split your Day 2 data by configuration type; hold out one whole type as an out-of-distribution test.</li><li>Train a small MACE (128 channels, l<sub>max</sub> 1, 2 layers, r<sub>c</sub> 5 Å) for 100–200 epochs.</li><li>Plot energy and force parity coloured by configuration type; report errors per type.</li><li>Repeat with 10% and 30% of the data and plot the learning curve.</li></ol>
+<pre><code>mace_run_train --name=mysys --train_file=train.xyz --valid_fraction=0.1 \
+  --test_file=test.xyz --E0s=average --model=MACE --r_max=5.0 \
+  --num_channels=128 --max_L=1 --energy_key=REF_energy --forces_key=REF_forces \
+  --batch_size=8 --max_num_epochs=200 --swa --device=cuda</code></pre></div>
+</div>
+<div class="sect">
+<div><h4 id="problems">Problems</h4><div class="probs">
+<details class="pb"><summary><b>6.1</b> Five force-component errors are 0.02, −0.05, 0.03, 0.01 and −0.04 eV/Å. Compute MAE and RMSE in meV/Å. What does RMSE &gt; MAE tell you?</summary><div class="sol"><p>MAE = (0.02+0.05+0.03+0.01+0.04)/5 = 0.030 eV/Å = 30 meV/Å. RMSE = √[(4+25+9+1+16)×10⁻⁴/5] = √(1.1×10⁻³) = 0.033 eV/Å = 33 meV/Å. RMSE weights large errors more, so RMSE ≫ MAE flags outliers; for Gaussian errors RMSE ≈ 1.25 × MAE.</p></div></details>
+<details class="pb"><summary><b>6.2</b> You train on AIMD frames 1 fs apart with a random 90/10 split and get 8 meV/Å test force error. A held-out trajectory gives 45 meV/Å. Which number do you report?</summary><div class="sol"><p>The held-out trajectory. Frames 1 fs apart are nearly identical, so the random test set contains near-copies of training frames and measures memorisation. 45 meV/Å is the honest error for new configurations; report both and explain the split.</p></div></details>
+<details class="pb"><summary><b>6.3</b> Your learning curve gives force RMSE 120, 70 and 64 meV/Å at 300, 1,000 and 3,000 structures. Should you compute more DFT?</summary><div class="sol"><p>Probably not more of the same. The curve has flattened (−6 meV/Å for 3× data), so the limit is label noise, model capacity or missing physics. Check DFT force convergence, try a larger model or higher l<sub>max</sub>, and look at which configuration types carry the error before buying more data.</p></div></details>
+</div></div>
+<div><h4 id="check">Check yourself</h4><ul class="chk"><li>Why are energies compared per atom in the loss?</li><li>Why do many protocols raise the energy weight late in training?</li><li>What does a flat learning curve tell you?</li><li>Which configuration types belong in the test set?</li></ul></div>
+</div>
+</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-05.html"><small>← Previous</small><span>Day 5: Architectures: from Behler–Parrinello to foundation models</span></a><a class="nx" href="day-07.html"><small>Next →</small><span>Day 7: Foundation models, softening and fine-tuning</span></a></nav>
+</main>
+<footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
+<script src="assets/course.js"></script>
+</body>
+</html>
