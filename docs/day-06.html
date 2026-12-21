@@ -7,14 +7,15 @@
 <meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body>
-<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html">Week 1</a><a href="week-2.html" class="on">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html"><i aria-hidden="true">M</i>MLIP Course</a><div class="links"><a href="index.html">Dashboard</a><a href="week-1.html">Week 1</a><a href="week-2.html" class="on">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
 <main>
-<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-2.html">Week 2</a><span class="sep">›</span><span aria-current="page">Day 6</span></div></nav><article class="day" id="d6"><div class="mwrap">
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Dashboard</a><span class="sep">›</span><a href="week-2.html">Week 2</a><span class="sep">›</span><span aria-current="page">Day 6</span></div></nav><article class="day" id="d6"><div class="mwrap">
 <div class="dh"><span class="dn">6</span><h3>Training: losses, splits, metrics and learning curves</h3><span class="meta">Week 2 · about 4 h</span><p class="sum">A training run is a set of choices: how to weight energies against forces, what to normalise, how to split the data and when to stop. Each changes what the model learns.</p></div>
-<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a><button type="button" class="donebtn" data-k="d6" aria-pressed="false">Mark day as done</button></nav>
 <div class="cols"><div class="prose">
 <div class="obj"><h4>By the end of today you can</h4><ul><li>Write the standard loss and choose energy, force and stress weights.</li><li>Split data so that test errors mean something.</li><li>Report errors per configuration type and read a learning curve.</li><li>Set the hyperparameters that matter most: cutoff, width, l<sub>max</sub>, layers.</li></ul></div>
 <div class="eqb">L = λ<sub>E</sub> Σ<sub>s</sub> [(E<sub>s</sub> − E<sub>s</sub><sup>DFT</sup>)/N<sub>s</sub>]² + (λ<sub>F</sub>/3N) Σ<sub>i</sub>|F<sub>i</sub> − F<sub>i</sub><sup>DFT</sup>|² + λ<sub>σ</sub> Σ|σ − σ<sup>DFT</sup>|²</div>
@@ -50,9 +51,10 @@
 </div></div>
 <div><h4 id="check">Check yourself</h4><ul class="chk"><li>Why are energies compared per atom in the loss?</li><li>Why do many protocols raise the energy weight late in training?</li><li>What does a flat learning curve tell you?</li><li>Which configuration types belong in the test set?</li></ul></div>
 </div>
-</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-05.html"><small>← Previous</small><span>Day 5: Architectures: from Behler–Parrinello to foundation models</span></a><a class="nx" href="day-07.html"><small>Next →</small><span>Day 7: Foundation models, softening and fine-tuning</span></a></nav>
+<div class="daydone"><p>Finished Day 6?</p><button type="button" class="donebtn" data-k="d6" aria-pressed="false">Mark day as done</button><span class="note">Saved in this browser only.</span></div></div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-05.html"><small>← Previous</small><span>Day 5: Architectures: from Behler–Parrinello to foundation models</span></a><a class="nx" href="day-07.html"><small>Next →</small><span>Day 7: Foundation models, softening and fine-tuning</span></a></nav>
 </main>
 <footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
 <script src="assets/course.js"></script>
+<script src="assets/progress.js"></script>
 </body>
 </html>

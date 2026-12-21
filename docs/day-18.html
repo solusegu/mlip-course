@@ -7,14 +7,15 @@
 <meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body>
-<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html">Week 1</a><a href="week-2.html">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html" class="on">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html"><i aria-hidden="true">M</i>MLIP Course</a><div class="links"><a href="index.html">Dashboard</a><a href="week-1.html">Week 1</a><a href="week-2.html">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html" class="on">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
 <main>
-<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-4.html">Week 4</a><span class="sep">›</span><span aria-current="page">Day 18</span></div></nav><article class="day app" id="d18"><div class="mwrap">
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Dashboard</a><span class="sep">›</span><a href="week-4.html">Week 4</a><span class="sep">›</span><span aria-current="page">Day 18</span></div></nav><article class="day app" id="d18"><div class="mwrap">
 <div class="dh app"><span class="dn">18</span><h3>Catalysis and electrocatalysis</h3><span class="meta">Week 4 · about 5 h</span><p class="sum">MLIPs speed up adsorption-energy screening by orders of magnitude, show catalysts restructuring under reaction conditions, and are starting to model electrified solid–liquid interfaces.</p></div>
-<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a><button type="button" class="donebtn" data-k="d18" aria-pressed="false">Mark day as done</button></nav>
 <div class="cols"><div class="prose">
 <div class="obj"><h4>By the end of today you can</h4><ul><li>Run adsorption-energy and transition-state workflows with catalysis foundation models.</li><li>Build a computational-hydrogen-electrode free-energy diagram and find the limiting potential.</li><li>Describe what MLIP-MD reveals about catalysts under reaction conditions.</li><li>Say what standard MLIPs cannot do at an electrode, and the current fixes.</li><li>Match screening, barrier and dynamics tasks to the model families used for them.</li></ul></div>
 <h4>Thermal catalysis</h4><p>OC20 (1.28 million relaxations, RPBE) and OC22 (oxides, PBE+U) trained the first catalysis MLIPs. AdsorbML finds the lowest-energy adsorbate configuration 87% of the time at about 2,000× less cost than DFT (Lan 2023). CatTSunami gets 91% of transition states within 0.1 eV of DFT, mapping a 174-reaction network in 12 GPU-days instead of an estimated 52 GPU-years (Wander 2025).</p>
@@ -64,9 +65,10 @@ calc = FAIRChemCalculator(unit, task_name="oc20")   # RPBE-level catalysis</code
 </div></div>
 <div><h4 id="check">Check yourself</h4><ul class="chk"><li>Why can you not mix OC20, OC22 and OMat energies in one diagram?</li><li>What does the computational hydrogen electrode assume, and what does it leave out?</li><li>Why might a catalyst's active site exist only at reaction conditions?</li><li>What would an MLIP need in order to simulate a constant electrode potential?</li><li>Why are HDNNP and DeePMD still the most common per-system models in catalysis when universal models top the benchmarks?</li></ul></div>
 </div>
-</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-17.html"><small>← Previous</small><span>Day 17: Electrolytes, ionic liquids, molten salts and water</span></a><a class="nx" href="day-19.html"><small>Next →</small><span>Day 19: Pharmaceuticals, molecular properties and biomolecules</span></a></nav>
+<div class="daydone"><p>Finished Day 18?</p><button type="button" class="donebtn" data-k="d18" aria-pressed="false">Mark day as done</button><span class="note">Saved in this browser only.</span></div></div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-17.html"><small>← Previous</small><span>Day 17: Electrolytes, ionic liquids, molten salts and water</span></a><a class="nx" href="day-19.html"><small>Next →</small><span>Day 19: Pharmaceuticals, molecular properties and biomolecules</span></a></nav>
 </main>
 <footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
 <script src="assets/course.js"></script>
+<script src="assets/progress.js"></script>
 </body>
 </html>

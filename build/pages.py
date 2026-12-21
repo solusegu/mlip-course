@@ -3,69 +3,187 @@
 Called at the end of build/build.py. The single page (out/mlip-course.html) is unchanged and still
 feeds the PowerPoint, so the web course and the deck keep one source. Pages written here:
 
-  index.html              overview: title, course map, how to use, links to everything else
+  index.html              dashboard: up next, progress, the four weeks, resources, how to use
   week-1.html … week-4.html   one page per week: its introduction and a card per day
   day-01.html … day-20.html   one page per day, plus learning-schemes.html (end of week 2)
   appendices.html         appendices A–F
   references.html         the full bibliography (appendix G)
   materials.html          slides, labs, worked modules, one-page version, source code
   assets/course.css, assets/course.js   shared styles, data and figure code
+  assets/progress.js      'Mark day as done' and the dashboard's progress, kept in the browser (localStorage)
 """
 import re, os, shutil, html
 
 REPO = 'https://github.com/solusegu/mlip-course'
 SITE_TITLE = 'MLIP four-week course'
-NAV = [('index.html', 'Overview'), ('week-1.html', 'Week 1'), ('week-2.html', 'Week 2'), ('week-3.html', 'Week 3'),
+NAV = [('index.html', 'Dashboard'), ('week-1.html', 'Week 1'), ('week-2.html', 'Week 2'), ('week-3.html', 'Week 3'),
        ('week-4.html', 'Week 4'), ('references.html', 'References'), ('appendices.html', 'Appendices'),
        ('materials.html', 'Materials')]
 
 SITE_CSS = r'''
-/* ---- multi-page site: bar, breadcrumbs, jump links, pager, cards, footer ---- */
+/* ===== Design K: learning dashboard. Overrides for the website only; the one-page course and the deck keep the original look. ===== */
+:root{--blue:light-dark(#0F6B63,#5FD4C4);--bluet:light-dark(#E6F4F2,#10302D);--blue2:light-dark(#7CC4BB,#2F7F76);--teal:light-dark(#4F46E5,#A5A0FF);--tealt:light-dark(#ECEBFC,#1E1F4A);--soft:light-dark(#4F5866,#A9AFBC);--line:light-dark(#E1E5EB,#262B38);--page:light-dark(#F1F3F6,#090B10);--k:light-dark(#0F6B63,#5FD4C4);--kdark:light-dark(#0A4A44,#8FE6DA);--todo:light-dark(#6B7280,#8B93A3)}
 html{scroll-padding-top:72px}
-.sitebar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.sitebar .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:20px;min-height:54px}
-.sitebar .brand{flex:none;font:500 18px/1.1 Spectral,Georgia,serif;color:var(--ink);text-decoration:none;white-space:nowrap;margin-right:auto}
-.sitebar .brand b{color:var(--blue);font-weight:500}
-.sitebar .links{display:flex;gap:4px 18px;overflow-x:auto;scrollbar-width:none}
+body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif}
+.mh1,.dh h3,.part h2,.pageh,.appx h3,.appx h2,.mat h2,.dcard h3,.pager a span,.res a b,.wk h3,.how h4,.dh .dn,.dcard .dnum,.kh{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif!important;font-weight:700!important;letter-spacing:-.02em}
+.dh .dn{font-size:clamp(40px,5vw,60px)}
+.mod h1,.mod h2,.mod h3,.sheet h2{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif!important;font-weight:700!important;letter-spacing:-.02em}
+/* cards: each day, week banner and page section sits on the grey page as a white card */
+.day,.part,.sheet,section.appx,section.mat,.daywrap{margin:16px max(clamp(8px,2vw,24px),calc((100% - 1280px) / 2));border:1px solid var(--line);border-radius:16px;padding-left:clamp(18px,3vw,40px)!important;padding-right:clamp(18px,3vw,40px)!important}
+.day,.sheet,section.appx,section.mat{background:var(--bg)}
+.part{background:var(--bluet)}.part.app{background:var(--tealt)}
+.day.special{background:var(--bg)}
+.day .mod .band{background:transparent}
+/* site bar */
+.sitebar{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line);padding-left:max(clamp(16px,3vw,32px),calc((100% - 1280px) / 2 + 24px));padding-right:max(clamp(16px,3vw,32px),calc((100% - 1280px) / 2 + 24px))}
+.sitebar .in{display:flex;align-items:center;gap:20px;min-height:56px}
+.sitebar .brand{flex:none;font-weight:700;font-size:17px;color:var(--ink);text-decoration:none;white-space:nowrap;margin-right:auto;display:flex;align-items:center;gap:9px}
+.sitebar .brand i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--k);color:var(--bg);font-style:normal;font-size:13px}
+.sitebar .links{display:flex;gap:4px 20px;overflow-x:auto;scrollbar-width:none}
 .sitebar .links::-webkit-scrollbar{display:none}
-.sitebar .links a{flex:none;font-size:14px;color:var(--soft);text-decoration:none;white-space:nowrap;padding:15px 0 13px;border-bottom:2px solid transparent}
-.sitebar .links a:hover,.sitebar .links a:focus-visible{color:var(--ink)}
-.sitebar .links a.on{color:var(--blue);border-bottom-color:var(--blue)}
-.crumbs{padding:16px max(5vw,16px) 14px;font-size:13.5px;color:var(--soft)}
-.crumbs a{color:var(--soft)}.crumbs a:hover{color:var(--blue)}
+.sitebar .links a{flex:none;font-size:14.5px;color:var(--soft);text-decoration:none;white-space:nowrap;padding:16px 0 14px;border-bottom:2px solid transparent;transition:color .15s,border-color .15s}
+.sitebar .links a:hover,.sitebar .links a:focus-visible{color:var(--ink);border-bottom-color:var(--k)}
+.sitebar .links a.on{color:var(--k);font-weight:600;border-bottom-color:var(--k)}
+.crumbs{padding:16px max(clamp(8px,2vw,24px),calc((100% - 1280px) / 2)) 0;font-size:13.5px;color:var(--soft)}
+.crumbs .mwrap{padding-left:4px}
+.crumbs a{color:var(--soft)}.crumbs a:hover{color:var(--k)}
 .crumbs .sep{margin:0 7px;opacity:.6}
-.jump{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 20px}
-.jump a{font-size:13.5px;border:1px solid var(--line);border-radius:999px;padding:5px 13px;text-decoration:none;color:var(--ink);background:var(--bg)}
-.jump a:hover,.jump a:focus-visible{border-color:var(--blue);color:var(--blue)}
-.pager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;max-width:calc(1240px + 10vw);margin:0 auto;padding:28px max(5vw,16px) 8px}
-.pager a{display:block;border:1px solid var(--line);border-radius:12px;padding:12px 16px;text-decoration:none;color:var(--ink);background:var(--panel)}
-.pager a:hover,.pager a:focus-visible{border-color:var(--blue)}
+/* jump links: checklist chips */
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 20px;align-items:center}
+.jump a{font-size:14px;border-radius:10px;padding:7px 13px;text-decoration:none;color:var(--ink);background:var(--panel);transition:box-shadow .15s}
+.jump a:hover,.jump a:focus-visible{box-shadow:inset 0 0 0 1.5px var(--k)}
+/* hover lift for every card-like link */
+.kc,.pager a,.res a,.dcard{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.kc:hover,.pager a:hover,.res a:hover,.dcard:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(22,27,34,.08);border-color:var(--blue2)}
+.pager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:12px max(clamp(8px,2vw,24px),calc((100% - 1280px) / 2)) 8px}
+.pager a{display:block;border:1px solid var(--line);border-radius:14px;padding:14px 18px;text-decoration:none;color:var(--ink);background:var(--bg)}
 .pager a small{display:block;font-size:12.5px;color:var(--soft);margin-bottom:2px}
-.pager a span{font:500 18px/1.25 Spectral,Georgia,serif}
+.pager a span{font-size:16.5px;line-height:1.3}
 .pager .nx{text-align:right;grid-column:2}
-.res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.res a{display:block;border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-decoration:none;color:var(--ink);background:var(--panel)}
-.res a:hover,.res a:focus-visible{border-color:var(--blue)}
-.res a b{display:block;font:500 21px/1.2 Spectral,Georgia,serif;color:var(--blue);margin-bottom:4px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:14px}
+.res a{display:block;border:1px solid var(--line);border-radius:14px;padding:16px 18px;text-decoration:none;color:var(--ink);background:var(--bg)}
+.res a b{display:block;font-size:18px;color:var(--k);margin-bottom:4px}
 .res a span{font-size:14.5px;color:var(--soft)}
-.wk h3 a{color:inherit;text-decoration:none}.wk h3 a:hover,.wk h3 a:focus-visible{text-decoration:underline}
+/* week pages: day cards */
+.wkdays{padding:4px max(clamp(8px,2vw,24px),calc((100% - 1280px) / 2)) 8px}
 .daylist{display:grid;gap:14px}
-.dcard{display:grid;grid-template-columns:4.2rem minmax(0,1fr);gap:4px 18px;border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--bg)}
-.dcard .dnum{font:500 44px/1 Spectral,Georgia,serif;color:var(--blue);text-decoration:none}
-.dcard.app .dnum{color:var(--teal)}.dcard.special .dnum{font-size:30px;padding-top:6px}
-.dcard h3{font:500 22px/1.2 Spectral,Georgia,serif;margin:0}
-.dcard h3 a{color:var(--ink);text-decoration:none}.dcard h3 a:hover,.dcard h3 a:focus-visible{color:var(--blue)}
-.dcard .meta{font-size:13px;color:var(--soft);margin:2px 0 6px}
+.dcard{display:grid;grid-template-columns:4.2rem minmax(0,1fr);gap:4px 18px;border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--bg)}
+.dcard .dnum{font-size:38px;line-height:1;color:var(--todo);text-decoration:none}
+.dcard.done .dnum{color:var(--k)}
+.dcard.special .dnum{font-size:26px;padding-top:6px}
+.dcard h3{font-size:20px;line-height:1.25;margin:0}
+.dcard h3 a{color:var(--ink);text-decoration:none}.dcard h3 a:hover,.dcard h3 a:focus-visible{color:var(--k)}
+.dcard .meta{font-size:13px;color:var(--soft);margin:3px 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .dcard p{margin:0;max-width:85ch}
-.dcard .jump{margin:10px 0 0}
-.mat h2{font:500 clamp(24px,2.6vw,30px)/1.15 Spectral,Georgia,serif;margin:30px 0 10px}
-
-.pageh{font:500 clamp(30px,3.8vw,46px)/1.08 Spectral,Georgia,serif;letter-spacing:-.015em;margin:0 0 8px}
-.foot{margin-top:28px;border-top:1px solid var(--line);padding:22px max(5vw,16px) 34px;font-size:14px;color:var(--soft)}
+.dcard .jump{margin:12px 0 0}
+.badge{font-size:12px;font-weight:600;color:var(--k);background:var(--bluet);border-radius:999px;padding:2px 9px}
+.mat h2{font-size:clamp(22px,2.4vw,26px);margin:30px 0 10px}
+.pageh{font-size:clamp(28px,3.4vw,40px);line-height:1.1;margin:0 0 8px}
+/* mark-as-done */
+.donebtn{font:inherit;font-size:14px;font-weight:600;border:0;border-radius:10px;padding:9px 16px;background:var(--k);color:var(--bg);cursor:pointer;transition:background-color .15s,transform .15s}
+.donebtn:hover,.donebtn:focus-visible{background:var(--kdark);transform:translateY(-1px)}
+.donebtn.done{background:var(--bluet);color:var(--k)}
+.daydone{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:26px;padding:16px 18px;border-radius:12px;background:var(--panel)}
+.daydone p{margin:0;font-weight:600}
+/* dashboard (homepage) */
+.dash{padding:28px max(clamp(8px,2vw,24px),calc((100% - 1280px) / 2)) 8px}
+.dh1{font-size:clamp(26px,3vw,32px);font-weight:700;letter-spacing:-.02em;line-height:1.2;margin:0 0 4px}
+.dsub{margin:0 0 22px;color:var(--soft);max-width:75ch}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;align-items:start}
+.kc{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.today{grid-column:1/-1;padding:22px 26px}
+.today .tl{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--k)}
+.today h2{margin:0 0 8px;font-size:clamp(20px,2.2vw,25px);line-height:1.2}
+.today h2 a{color:var(--ink);text-decoration:none}.today h2 a:hover{color:var(--k)}
+.today .ts{margin:0 0 16px;color:var(--soft);max-width:75ch}
+.today .jump{margin:0 0 18px}
+.kbtn{display:inline-block;background:var(--k);color:var(--bg)!important;text-decoration:none;padding:11px 18px;border-radius:10px;font-weight:600;transition:background-color .15s,transform .15s}
+.kbtn:hover,.kbtn:focus-visible{background:var(--kdark);transform:translateY(-1px)}
+.prog{display:flex;gap:20px;align-items:center}
+.prog svg{flex:none}
+.prog .big{margin:0;font-size:22px;font-weight:700}
+.prog .small{margin:2px 0 8px;color:var(--soft);font-size:14px}
+.linkbtn{font:inherit;font-size:13px;background:none;border:0;padding:0;color:var(--soft);text-decoration:underline;cursor:pointer}
+.linkbtn:hover{color:var(--ink)}
+.ring-fg{transition:stroke-dasharray .4s ease,stroke-width .2s}.prog:hover .ring-fg{stroke-width:18}
+.wkc h2{margin:0;font-size:16.5px;line-height:1.3}
+.wkc h2 a{color:var(--ink);text-decoration:none}.wkc h2 a:hover{color:var(--k)}
+.wkc .wh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.wcount{flex:none;font-size:13px;color:var(--soft);white-space:nowrap}
+.wbar{height:6px;border-radius:3px;background:var(--line);margin:10px 0 12px;overflow:hidden}
+.wbar i{display:block;height:6px;border-radius:3px;background:var(--k);width:0;transition:width .4s ease}
+.wkc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:14.5px}
+.kd{position:relative;display:flex;align-items:baseline;gap:10px;padding:6px 8px;border-radius:8px;color:var(--ink);text-decoration:none;line-height:1.35;transition:background-color .15s}
+.kd:hover,.kd:focus-visible{background:var(--bluet)}
+.kd b{min-width:1.9em;color:var(--todo)}.kd.done b{color:var(--k)}
+.kd .ks{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:2px 4px 2px 16px;background:linear-gradient(90deg,transparent,var(--bluet) 14px);font-size:12.5px;font-weight:600;color:var(--k);white-space:nowrap;opacity:0;transition:opacity .15s}
+.kd:hover .ks,.kd:focus-visible .ks{opacity:1}
+.resc h2{margin:0 0 8px;font-size:16.5px}
+.resc a{display:block;padding:6px 0;text-decoration:none;transition:padding-left .15s}
+.resc a:hover,.resc a:focus-visible{padding-left:6px}
+.sheet{padding-top:22px;padding-bottom:26px}
+.sheet .mwrap{max-width:none}
+.foot{margin-top:28px;border-top:1px solid var(--line);background:var(--bg);padding:22px max(clamp(16px,3vw,32px),calc((100% - 1280px) / 2 + 24px)) 34px;font-size:14px;color:var(--soft)}
+.foot .mwrap{max-width:none}
 .foot p{margin:0 0 6px}
-@media(max-width:1000px){.res{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:820px){.sitebar .in{flex-direction:column;align-items:stretch;gap:0;min-height:0}.sitebar .brand{padding:12px 0 2px}.sitebar .links a{padding:9px 0 9px}html{scroll-padding-top:96px}}
-@media(max-width:600px){.res{grid-template-columns:minmax(0,1fr)}.pager{grid-template-columns:minmax(0,1fr)}.pager .nx{grid-column:1}.dcard{grid-template-columns:minmax(0,1fr)}.dcard .dnum{font-size:34px}}
+@media(max-width:820px){.sitebar .in{flex-direction:column;align-items:stretch;gap:0;min-height:0}.sitebar .brand{padding:12px 0 2px}.sitebar .links a{padding:9px 0}html{scroll-padding-top:100px}}
+@media(max-width:600px){.pager{grid-template-columns:minmax(0,1fr)}.pager .nx{grid-column:1}.dcard{grid-template-columns:minmax(0,1fr)}.prog{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.kc,.pager a,.res a,.dcard,.kd,.kd .ks,.kbtn,.donebtn,.ring-fg,.wbar i,.sitebar .links a,.jump a,.resc a{transition:none}.kc:hover,.pager a:hover,.res a:hover,.dcard:hover,.kbtn:hover,.donebtn:hover{transform:none}}
+'''
+
+PROGRESS_JS = r'''// Progress for the MLIP course website: which days a visitor has marked as done, kept in this browser only.
+(() => {
+  const KEY = 'mlip-course-progress';
+  let done;
+  try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '{}').done || []); } catch (e) { done = new Set(); }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ done: [...done] })); } catch (e) {} };
+  const dataEl = document.getElementById('course-days');
+  const DAYS = dataEl ? JSON.parse(dataEl.textContent) : null;
+  const $ = id => document.getElementById(id);
+  function render() {
+    document.querySelectorAll('[data-k]').forEach(el => {
+      const on = done.has(el.dataset.k);
+      el.classList.toggle('done', on);
+      if (el.matches('.donebtn')) { el.setAttribute('aria-pressed', String(on)); el.textContent = on ? 'Done \u2713 \u00b7 undo' : 'Mark day as done'; }
+      const st = el.querySelector('.ks'); if (st) st.textContent = on ? 'Review \u2192' : 'Open \u2192';
+      const b = el.querySelector('.badge'); if (b) b.hidden = !on;
+    });
+    document.querySelectorAll('[data-ks]').forEach(el => {
+      const ks = el.dataset.ks.split(','), n = ks.filter(k => done.has(k)).length;
+      const c = el.querySelector('.wcount'); if (c) c.textContent = n + ' of ' + ks.length + ' done';
+      const bar = el.querySelector('.wbar i'); if (bar) bar.style.width = (100 * n / ks.length) + '%';
+    });
+    if (!DAYS) return;
+    const N = DAYS.length, n = DAYS.filter(d => done.has(d.k)).length, C = 2 * Math.PI * 50;
+    const ring = $('ring-fg'); if (ring) { ring.setAttribute('stroke-dasharray', (C * n / N).toFixed(1) + ' ' + C.toFixed(1)); ring.setAttribute('stroke-linecap', n ? 'round' : 'butt'); }
+    if ($('ring-pc')) $('ring-pc').textContent = Math.round(100 * n / N) + '%';
+    if ($('ring-title')) $('ring-title').textContent = n + ' of ' + N + ' done, ' + (N - n) + ' to go';
+    if ($('pg-big')) $('pg-big').textContent = n + ' of ' + N + ' days';
+    const next = DAYS.find(d => !done.has(d.k));
+    const t = $('today'); if (!t) return;
+    if (!next) {
+      $('t-label').textContent = 'All done';
+      $('t-title').innerHTML = '<a href="references.html">You have finished every day of the course</a>';
+      $('t-sum').textContent = 'Revisit any day from the weeks below, or browse the references and appendices.';
+      $('t-jump').innerHTML = ''; $('t-btn').textContent = 'Browse the references'; $('t-btn').href = 'references.html';
+      return;
+    }
+    $('t-label').textContent = (n ? 'Up next' : 'Start here') + ' \u00b7 ' + next.meta;
+    $('t-title').innerHTML = '';
+    const a = document.createElement('a'); a.href = next.href; a.textContent = next.label + ': ' + next.title; $('t-title').appendChild(a);
+    $('t-sum').textContent = next.sum;
+    $('t-jump').innerHTML = '';
+    next.secs.forEach(([id, lab]) => { const s = document.createElement('a'); s.href = next.href + '#' + id; s.textContent = lab; $('t-jump').appendChild(s); });
+    $('t-btn').href = next.href; $('t-btn').textContent = (n ? 'Continue with ' : 'Start ') + next.label;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.donebtn');
+    if (b) { const k = b.dataset.k; done.has(k) ? done.delete(k) : done.add(k); save(); render(); }
+    if (e.target.closest('#reset-progress') && confirm('Clear your course progress on this device?')) { done.clear(); save(); render(); }
+  });
+  window.addEventListener('storage', e => { if (e.key === KEY) { try { done = new Set(JSON.parse(e.newValue || '{}').done || []); } catch (x) {} render(); } });
+  render();
+})();
 '''
 
 
@@ -101,6 +219,8 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
     css = css.replace('/*MOD_CSS*/', '\n'.join(c for _, (c, b, j) in mods.values())) + SITE_CSS
     open(f'{out}/assets/course.css', 'w').write(css)
     open(f'{out}/assets/course.js', 'w').write(data_js + '\n' + figjs + '\n')
+    open(f'{out}/assets/progress.js', 'w').write(PROGRESS_JS)
+    fonts += '\n<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">'
 
     written = {}
 
@@ -113,12 +233,12 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
                '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
                f'<title>{title}</title>\n<meta name="description" content="{desc}">\n{fonts}\n'
                '<link rel="stylesheet" href="assets/course.css">\n</head>\n<body>\n'
-               f'<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a>'
+               f'<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html"><i aria-hidden="true">M</i>MLIP Course</a>'
                f'<div class="links">{links}</div></div></nav>\n<main>\n{body}\n</main>\n'
                '<footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · '
                '<a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · '
                f'<a href="all.html">Whole course on one page</a> · <a href="{REPO}">Source on GitHub</a></p></div></footer>\n'
-               '<script src="assets/course.js"></script>\n' + (f'<script>\n{js}\n</script>\n' if js else '') + '</body>\n</html>\n')
+               '<script src="assets/course.js"></script>\n<script src="assets/progress.js"></script>\n' + (f'<script>\n{js}\n</script>\n' if js else '') + '</body>\n</html>\n')
         open(f'{out}/{fname}', 'w').write(doc)
         written[fname] = doc
 
@@ -166,10 +286,13 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
         j = jumps(d)
         if j:
             a = art.index('<p class="sum">'); b = art.index('</div>', a) + 6
-            art = art[:b] + f'\n<nav class="jump" aria-label="On this page">{j}</nav>' + art[b:]
+            art = art[:b] + f'\n<nav class="jump" aria-label="On this page">{j}<button type="button" class="donebtn" data-k="{d["k"]}" aria-pressed="false">Mark day as done</button></nav>' + art[b:]
+        e = art.rindex('</div></article>')
+        art = (art[:e] + f'<div class="daydone"><p>Finished {d["label"]}?</p><button type="button" class="donebtn" data-k="{d["k"]}" aria-pressed="false">Mark day as done</button>'
+               f'<span class="note">Saved in this browser only.</span></div>' + art[e:])
         prev = (slug(days[i - 1]['k']), f"{days[i - 1]['label']}: {days[i - 1]['title']}") if i else ('week-1.html', 'Week 1: ' + W[1]['name'])
         nxt = (slug(days[i + 1]['k']), f"{days[i + 1]['label']}: {days[i + 1]['title']}") if i + 1 < len(days) else ('references.html', 'References')
-        body = crumbs(('index.html', 'Course'), (f'week-{d["week"]}.html', f'Week {d["week"]}'), (None, d['label'])) + art + pager(prev, nxt)
+        body = crumbs(('index.html', 'Dashboard'), (f'week-{d["week"]}.html', f'Week {d["week"]}'), (None, d['label'])) + art + pager(prev, nxt)
         page(slug(d['k']), f"{d['label']}: {d['title']} · {SITE_TITLE}", body, cur=f'week-{d["week"]}.html')
 
     # ---- week pages ----
@@ -177,13 +300,13 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
         cards = ''
         for d in w['days']:
             extra = ' app' if 'app' in d['cls'] else (' special' if 'special' in d['cls'] else '')
-            cards += (f'<article class="dcard{extra}"><a class="dnum" href="{slug(d["k"])}" aria-label="{d["label"]}">{d["num"]}</a><div>'
-                      f'<h3><a href="{slug(d["k"])}">{d["title"]}</a></h3><p class="meta">{d["meta"]}</p><p>{d["sum"]}</p>'
+            cards += (f'<article class="dcard{extra}" data-k="{d["k"]}"><a class="dnum" href="{slug(d["k"])}" aria-label="{d["label"]}">{d["num"]}</a><div>'
+                      f'<h3><a href="{slug(d["k"])}">{d["title"]}</a></h3><p class="meta"><span>{d["meta"]}</span><span class="badge" hidden>Done</span></p><p>{d["sum"]}</p>'
                       f'<nav class="jump" aria-label="Sections of {d["label"]}">{jumps(d, slug(d["k"]))}</nav></div></article>')
-        prev = (f'week-{n - 1}.html', f'Week {n - 1}: {W[n - 1]["name"]}') if n > 1 else ('index.html', 'Course overview')
+        prev = (f'week-{n - 1}.html', f'Week {n - 1}: {W[n - 1]["name"]}') if n > 1 else ('index.html', 'Dashboard')
         nxt = (f'week-{n + 1}.html', f'Week {n + 1}: {W[n + 1]["name"]}') if n < 4 else ('references.html', 'References')
-        body = (crumbs(('index.html', 'Course'), (None, f'Week {n}')) + w['part'].replace('<h2>', '<h1 class="pageh" style="flex-basis:100%">', 1).replace('</h2>', '</h1>', 1)
-                + f'<section class="mband"><div class="mwrap"><div class="daylist">{cards}</div></div></section>' + pager(prev, nxt))
+        body = (crumbs(('index.html', 'Dashboard'), (None, f'Week {n}')) + w['part'].replace('<h2>', '<h1 class="pageh" style="flex-basis:100%">', 1).replace('</h2>', '</h1>', 1)
+                + f'<section class="wkdays"><div class="daylist">{cards}</div></section>' + pager(prev, nxt))
         page(f'week-{n}.html', f'Week {n}: {w["name"]} · {SITE_TITLE}', body, cur=f'week-{n}.html')
 
     # ---- appendices (A–F) and references (G) ----
@@ -193,14 +316,14 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
     app = app.replace('<h2 ', '<h1 class="pageh" ', 1).replace('</h2>', '</h1>', 1)
     a = app.index('</p>', app.index('</h1>')) + 4
     app = app[:a] + f'\n<nav class="jump" style="margin-top:14px" aria-label="Appendices">{toc}</nav>' + app[a:]
-    page('appendices.html', f'Appendices · {SITE_TITLE}', crumbs(('index.html', 'Course'), (None, 'Appendices')) + app
+    page('appendices.html', f'Appendices · {SITE_TITLE}', crumbs(('index.html', 'Dashboard'), (None, 'Appendices')) + app
          + pager(('week-4.html', 'Week 4: ' + W[4]['name']), ('references.html', 'References')), cur='appendices.html')
 
     bib = appx[g:]
     bib = re.sub(r'<h3 id="appx-g">.*?</h3>', '<h1 class="pageh">References</h1>', bib, count=1, flags=re.S)
     bib = bib.replace('Every reference cited on this page, alphabetical.',
                       f'All {nref} references cited in the course, alphabetical. Each day also lists its own readings, with a note on why each one matters.')
-    page('references.html', f'References · {SITE_TITLE}', crumbs(('index.html', 'Course'), (None, 'References'))
+    page('references.html', f'References · {SITE_TITLE}', crumbs(('index.html', 'Dashboard'), (None, 'References'))
          + '<section id="references" class="mband appx"><div class="mwrap">' + bib
          + pager(('appendices.html', 'Appendices'), ('materials.html', 'Materials')), cur='references.html')
 
@@ -237,24 +360,59 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
 <li><a href="{tree('deck')}">deck/</a> <span class="why">— how the course is turned into slides</span></li>
 </ul>
 </div></section>'''
-    page('materials.html', f'Materials · {SITE_TITLE}', crumbs(('index.html', 'Course'), (None, 'Materials')) + mat
+    page('materials.html', f'Materials · {SITE_TITLE}', crumbs(('index.html', 'Dashboard'), (None, 'Materials')) + mat
          + pager(('references.html', 'References'), None), cur='materials.html')
 
-    # ---- home ----
-    header = shell[shell.index('<header'): shell.index('</header>') + 9].replace('<!--MAP-->', mp)
-    header = re.sub(r'<div class="wk (w(\d))"><span class="k">(Week \d)</span><h3>(.*?)</h3>',
-                    r'<div class="wk \1"><span class="k">\3</span><h3><a href="week-\2.html">\4</a></h3>', header)
+    # ---- home: the learning dashboard ----
+    import json
+    first = days[0]
+    secs = lambda d: [[i, t] for h, i, t in SECTIONS if h in d['html']]
+    data = [{'k': d['k'], 'href': slug(d['k']), 'label': d['label'], 'title': d['title'], 'meta': d['meta'],
+             'sum': strip(d['sum']), 'secs': secs(d)} for d in days]
+    first_jump = ''.join(f'<a href="{slug(first["k"])}#{i}">{t}</a>' for i, t in secs(first))
+    weekcards = ''
+    for n, w in W.items():
+        rows = ''.join(f'<li><a class="kd" href="{slug(d["k"])}" data-k="{d["k"]}"><b>{d["num"]}</b><span>{d["title"]}</span>'
+                       f'<span class="ks">Open →</span></a></li>' for d in w['days'])
+        ks = ','.join(d['k'] for d in w['days'])
+        weekcards += (f'<section class="kc wkc" data-ks="{ks}" aria-label="Week {n}"><div class="wh"><h2><a href="week-{n}.html">Week {n} · {w["name"]}</a></h2>'
+                      f'<span class="wcount">0 of {len(w["days"])} done</span></div><div class="wbar"><i></i></div><ol>{rows}</ol></section>')
     s0 = shell.index('<section class="mband" style="padding-top:0" id="start">')
-    how = shell[s0: shell.index('</section>', s0) + 10]
-    more = f'''<section class="mband" style="padding-top:0" id="more"><div class="mwrap">
-<h2 style="font:500 clamp(24px,2.6vw,30px)/1.15 Spectral,Georgia,serif;margin:0 0 14px">Beyond the twenty days</h2>
-<div class="res">
-<a href="learning-schemes.html"><b>Learning schemes</b><span>A field guide to fine-tuning, distillation, Δ-learning and uncertainty, read alongside days 7–10.</span></a>
-<a href="appendices.html"><b>Appendices</b><span>Training data sets, foundation models, software, constants, a glossary and further resources.</span></a>
-<a href="references.html"><b>References</b><span>All {nref} references in the course, alphabetical, with DOIs checked against Crossref.</span></a>
-<a href="materials.html"><b>Materials</b><span>Slides, a table of every lab, the worked modules, a one-page version and the source code.</span></a>
-</div></div></section>'''
-    page('index.html', 'MLIP Four-Week Course', header + how + more, cur='index.html')
+    how = shell[s0: shell.index('</section>', s0) + 10].replace('class="mband" style="padding-top:0" id="start"', 'class="sheet" id="start"')
+    C = 314.2
+    data_json = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')
+    home = f"""<section class="dash" aria-label="Dashboard">
+<h1 class="dh1">Machine-learned interatomic potentials: a four-week course</h1>
+<p class="dsub">Twenty study days and a field guide, from the potential-energy surface to batteries, catalysts and drugs, with <!--NPROB--> worked problems and <!--NREF--> references. Mark each day as done and this page keeps your place. Your progress is saved in this browser only.</p>
+<div class="dgrid">
+<section class="kc today" id="today" aria-label="Up next">
+<p class="tl" id="t-label">Start here · {first['meta']}</p>
+<h2 id="t-title"><a href="{slug(first['k'])}">{first['label']}: {first['title']}</a></h2>
+<p class="ts" id="t-sum">{strip(first['sum'])}</p>
+<nav class="jump" id="t-jump" aria-label="Sections of the next day">{first_jump}</nav>
+<a class="kbtn" id="t-btn" href="{slug(first['k'])}">Start {first['label']}</a>
+</section>
+<section class="kc prog" aria-label="Progress">
+<svg width="110" height="110" viewBox="0 0 120 120" role="img" aria-labelledby="ring-title"><title id="ring-title">0 of {len(days)} done, {len(days)} to go</title>
+<circle cx="60" cy="60" r="50" fill="none" stroke="var(--bluet)" stroke-width="14"/>
+<circle id="ring-fg" class="ring-fg" cx="60" cy="60" r="50" fill="none" stroke="var(--k)" stroke-width="14" stroke-dasharray="0 {C}" stroke-linecap="butt" transform="rotate(-90 60 60)"/>
+<text id="ring-pc" x="60" y="67" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">0%</text></svg>
+<div><p class="big" id="pg-big">0 of {len(days)} days</p><p class="small">20 days plus the learning-schemes guide</p><button type="button" class="linkbtn" id="reset-progress">Clear progress</button></div>
+</section>
+{weekcards}
+<section class="kc resc" aria-label="Resources">
+<h2>Resources</h2>
+<a href="learning-schemes.html">Learning schemes: a field guide →</a>
+<a href="appendices.html">Appendices A–F →</a>
+<a href="references.html">All <!--NREF--> references →</a>
+<a href="materials.html">Slides, labs and source code →</a>
+<a href="all.html">The whole course on one page →</a>
+</section>
+</div>
+</section>
+{how}
+<script type="application/json" id="course-days">{data_json}</script>"""
+    page('index.html', 'MLIP Four-Week Course', home, cur='index.html')
 
     # ---- check: every link to another page or anchor in the site resolves ----
     ids = {f: set(re.findall(r'\bid="([^"]+)"', doc)) for f, doc in written.items()}

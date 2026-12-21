@@ -23,10 +23,14 @@ References: a reading list is a `<!--REFS ... -->` block with one `key | citatio
 
 `build/build.py` assembles the one-page course (`out/mlip-course.html`), which the deck is extracted from, and then calls `build/pages.py`, which splits the same pieces into the website in `out/site/`:
 
-- `index.html`: the overview (title, course map, how to use, links to everything else)
+- `index.html`: the dashboard (design K): the next day to study, a progress ring, a card per week with progress bars, resources, and how to use the course
 - `week-1.html` … `week-4.html`: each week's introduction and a card per day
 - `day-01.html` … `day-20.html` and `learning-schemes.html`: one page per day, with jump links to readings, lab, problems and self-check, and previous/next links
 - `appendices.html` (A–F), `references.html` (G, the bibliography) and `materials.html` (slides, labs, worked modules, source code)
+
+Progress: every day page has a "Mark day as done" button. What is done is kept in the visitor's browser (localStorage, key `mlip-course-progress`) by `assets/progress.js`, which also fills the dashboard and the "Done" badges on week pages. Nothing is sent anywhere.
+
+The website's look (colours, Plus Jakarta Sans, cards on a grey page, hover states) lives in `SITE_CSS` in `build/pages.py`. It overrides the one-page course's colour tokens for the website only, so the one-page version and the deck keep their original look.
 
 Links between days (`href="#d7"`, `href="#ls"`, `href="#appx-c"`) are written as in-page links in the sources; `pages.py` turns them into links between pages and fails the build if any link is broken. `make_all.sh` copies the site to `docs/` and writes the one-page version to `docs/all.html`.
 

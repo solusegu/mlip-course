@@ -7,14 +7,15 @@
 <meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body>
-<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html">Week 1</a><a href="week-2.html" class="on">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html"><i aria-hidden="true">M</i>MLIP Course</a><div class="links"><a href="index.html">Dashboard</a><a href="week-1.html">Week 1</a><a href="week-2.html" class="on">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
 <main>
-<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-2.html">Week 2</a><span class="sep">›</span><span aria-current="page">Day 8</span></div></nav><article class="day" id="d8"><div class="mwrap">
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Dashboard</a><span class="sep">›</span><a href="week-2.html">Week 2</a><span class="sep">›</span><span aria-current="page">Day 8</span></div></nav><article class="day" id="d8"><div class="mwrap">
 <div class="dh"><span class="dn">8</span><h3>Data generation and active learning</h3><span class="meta">Week 2 · about 4 h</span><p class="sum">Most of the effort in a good potential goes into choosing which structures to compute. Active learning lets the model tell you where it is unsure, so DFT is spent only there.</p></div>
-<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a><button type="button" class="donebtn" data-k="d8" aria-pressed="false">Mark day as done</button></nav>
 <div class="cols"><div class="prose">
 <div class="obj"><h4>By the end of today you can</h4><ul><li>Design a sampling plan for a new system.</li><li>Run query-by-committee active learning and choose a threshold.</li><li>Compare committee, Bayesian and D-optimality selection.</li><li>Decide when to stop.</li></ul></div>
 <h4>Where to sample</h4><p>Start broad and cheap: relaxations, rattled and strained cells, short AIMD at several temperatures, surfaces and defects, and normal-mode displacements for molecules (the ANI approach). Then let the model explore: run MLIP-MD hotter than you need, NEB, metadynamics and structure search, and collect the configurations it finds.</p>
@@ -40,9 +41,10 @@ sigma = np.linalg.norm(F.std(axis=0), axis=1).max()   # worst atom, eV/Å</code>
 </div></div>
 <div><h4 id="check">Check yourself</h4><ul class="chk"><li>Why explore hotter than your target conditions?</li><li>What is the difference between model and data uncertainty?</li><li>Why add a diversity step after ranking by uncertainty?</li><li>What is your stopping criterion?</li></ul></div>
 </div>
-</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-07.html"><small>← Previous</small><span>Day 7: Foundation models, softening and fine-tuning</span></a><a class="nx" href="day-09.html"><small>Next →</small><span>Day 9: Uncertainty and validation</span></a></nav>
+<div class="daydone"><p>Finished Day 8?</p><button type="button" class="donebtn" data-k="d8" aria-pressed="false">Mark day as done</button><span class="note">Saved in this browser only.</span></div></div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-07.html"><small>← Previous</small><span>Day 7: Foundation models, softening and fine-tuning</span></a><a class="nx" href="day-09.html"><small>Next →</small><span>Day 9: Uncertainty and validation</span></a></nav>
 </main>
 <footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
 <script src="assets/course.js"></script>
+<script src="assets/progress.js"></script>
 </body>
 </html>

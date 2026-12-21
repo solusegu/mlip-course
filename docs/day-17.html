@@ -7,14 +7,15 @@
 <meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body>
-<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html">Week 1</a><a href="week-2.html">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html" class="on">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html"><i aria-hidden="true">M</i>MLIP Course</a><div class="links"><a href="index.html">Dashboard</a><a href="week-1.html">Week 1</a><a href="week-2.html">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html" class="on">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
 <main>
-<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-4.html">Week 4</a><span class="sep">›</span><span aria-current="page">Day 17</span></div></nav><article class="day app" id="d17"><div class="mwrap">
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Dashboard</a><span class="sep">›</span><a href="week-4.html">Week 4</a><span class="sep">›</span><span aria-current="page">Day 17</span></div></nav><article class="day app" id="d17"><div class="mwrap">
 <div class="dh app"><span class="dn">17</span><h3>Electrolytes, ionic liquids, molten salts and water</h3><span class="meta">Week 4 · about 4.5 h</span><p class="sum">Liquids test everything at once: intermolecular forces, long-range electrostatics, density, structure and transport. Water is the benchmark, and battery electrolytes are the current frontier.</p></div>
-<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a><button type="button" class="donebtn" data-k="d17" aria-pressed="false">Mark day as done</button></nav>
 <div class="cols"><div class="prose">
 <div class="obj"><h4>By the end of today you can</h4><ul><li>Compute density, solvation structure, diffusion, conductivity and transference numbers for a liquid electrolyte.</li><li>Explain why molecular liquids are hard for MLIPs, and how recent models fixed it.</li><li>Use water as a validation benchmark.</li><li>Say which model families suit water, molten salts and organic electrolytes, and why.</li></ul></div>
 <h4>Water</h4><p>Water showed what the reference functional does: only dispersion-corrected functionals give its density maximum (Morawietz 2016). A hybrid-DFT MLIP with nuclear quantum effects predicted melting points of 267 K (H₂O) and 275 K (D₂O), against 273.15 and 276.97 K (Cheng 2019). A SCAN Deep Potential mapped the phase diagram to 50 GPa (Zhang 2021). Coupled-cluster-quality MD is now possible (Daru 2022).</p>
@@ -64,9 +65,10 @@
 </div></div>
 <div><h4 id="check">Check yourself</h4><ul class="chk"><li>Why is density the first thing to validate in a liquid?</li><li>What is the difference between t₊ from self-diffusion and from conductivity?</li><li>When do you need explicit long-range electrostatics in an electrolyte?</li><li>Why is water a good benchmark even if you study something else?</li><li>Why can MACE-OFF not simulate LiPF₆ in EC, and what would you use instead?</li></ul></div>
 </div>
-</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-16.html"><small>← Previous</small><span>Day 16: Batteries: electrodes, solid electrolytes and interphases</span></a><a class="nx" href="day-18.html"><small>Next →</small><span>Day 18: Catalysis and electrocatalysis</span></a></nav>
+<div class="daydone"><p>Finished Day 17?</p><button type="button" class="donebtn" data-k="d17" aria-pressed="false">Mark day as done</button><span class="note">Saved in this browser only.</span></div></div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-16.html"><small>← Previous</small><span>Day 16: Batteries: electrodes, solid electrolytes and interphases</span></a><a class="nx" href="day-18.html"><small>Next →</small><span>Day 18: Catalysis and electrocatalysis</span></a></nav>
 </main>
 <footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
 <script src="assets/course.js"></script>
+<script src="assets/progress.js"></script>
 </body>
 </html>

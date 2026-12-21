@@ -2,7 +2,7 @@
 
 A twenty-day course on machine-learned interatomic potentials (MLIPs), from the potential-energy surface to production simulations, with applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals and materials. Each day has explanations with figures, a verified reading list, a lab, worked problems and a self-check. The same content is built as a website and as a PowerPoint deck.
 
-- **Website:** https://solusegu.github.io/mlip-course/ — an overview homepage with the course map, a page per week and per day, references, appendices and materials (built into `docs/`, served by GitHub Pages)
+- **Website:** https://solusegu.github.io/mlip-course/ — a dashboard homepage that tracks your progress (kept in your browser), a page per week and per day, references, appendices and materials (built into `docs/`, served by GitHub Pages)
 - **One-page version:** `docs/all.html` — the whole course on a single page, for printing or searching
 - **Slides:** `docs/MLIP-course.pptx` (370 slides)
 

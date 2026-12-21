@@ -7,14 +7,15 @@
 <meta name="description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body>
-<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">MLIP <b>four-week course</b></a><div class="links"><a href="index.html">Overview</a><a href="week-1.html">Week 1</a><a href="week-2.html">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html" class="on">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
+<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html"><i aria-hidden="true">M</i>MLIP Course</a><div class="links"><a href="index.html">Dashboard</a><a href="week-1.html">Week 1</a><a href="week-2.html">Week 2</a><a href="week-3.html">Week 3</a><a href="week-4.html" class="on">Week 4</a><a href="references.html">References</a><a href="appendices.html">Appendices</a><a href="materials.html">Materials</a></div></div></nav>
 <main>
-<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Course</a><span class="sep">›</span><a href="week-4.html">Week 4</a><span class="sep">›</span><span aria-current="page">Day 19</span></div></nav><article class="day app" id="d19"><div class="mwrap">
+<nav class="crumbs" aria-label="Breadcrumb"><div class="mwrap"><a href="index.html">Dashboard</a><span class="sep">›</span><a href="week-4.html">Week 4</a><span class="sep">›</span><span aria-current="page">Day 19</span></div></nav><article class="day app" id="d19"><div class="mwrap">
 <div class="dh app"><span class="dn">19</span><h3>Pharmaceuticals, molecular properties and biomolecules</h3><span class="meta">Week 4 · about 5 h</span><p class="sum">Molecular MLIPs bring hybrid-DFT or coupled-cluster quality to conformers, binding, solvation, crystals and spectra, at a cost close to classical force fields.</p></div>
-<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a></nav>
+<nav class="jump" aria-label="On this page"><a href="#read">Readings</a><a href="#lab">Lab</a><a href="#problems">Problems</a><a href="#check">Self-check</a><button type="button" class="donebtn" data-k="d19" aria-pressed="false">Mark day as done</button></nav>
 <div class="cols"><div class="prose">
 <div class="obj"><h4>By the end of today you can</h4><ul><li>Choose a molecular MLIP by element coverage, charge handling and level of theory.</li><li>Scan torsions and compare against high-level references.</li><li>Explain NNP/MM free-energy corrections for protein–ligand binding, and their limits.</li><li>Outline MLIP routes to solvation free energies, crystal polymorphs and IR spectra.</li><li>Justify a choice between ANI-2x, MACE-OFF, AIMNet2 and OMol25-trained models.</li></ul></div>
 <h4>Models and data</h4><p>ANI-2x covers 7 elements (H, C, N, O, S, F, Cl), enough for about 90% of drug-like molecules, but only neutral molecules. MACE-OFF covers 10 elements at ωB97M-D3(BJ), trained on SPICE. AIMNet2 handles 14 elements and charged species with explicit Coulomb and D3 terms. SO3LR adds universal pairwise terms and scales to 200,000 atoms. OMol25 (ωB97M-V, 83 elements) trains UMA's molecular task.</p>
@@ -65,9 +66,10 @@ BFGS(a).run(fmax=0.002)                                    # relaxed scan point<
 </div></div>
 <div><h4 id="check">Check yourself</h4><ul class="chk"><li>Which model would you choose for a brominated, charged ligand?</li><li>Why is chemical accuracy (1 kcal/mol) a demanding target for binding?</li><li>What does NNP/MM with mechanical embedding leave at the MM level?</li><li>Why are polymorph rankings hard even for very good models?</li><li>Why has ANI-2x been the default for NNP/MM, and what limits it?</li></ul></div>
 </div>
-</div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-18.html"><small>← Previous</small><span>Day 18: Catalysis and electrocatalysis</span></a><a class="nx" href="day-20.html"><small>Next →</small><span>Day 20: More applications and the capstone</span></a></nav>
+<div class="daydone"><p>Finished Day 19?</p><button type="button" class="donebtn" data-k="d19" aria-pressed="false">Mark day as done</button><span class="note">Saved in this browser only.</span></div></div></article><nav class="pager" aria-label="Previous and next"><a class="pv" href="day-18.html"><small>← Previous</small><span>Day 18: Catalysis and electrocatalysis</span></a><a class="nx" href="day-20.html"><small>Next →</small><span>Day 20: More applications and the capstone</span></a></nav>
 </main>
 <footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · <a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · <a href="all.html">Whole course on one page</a> · <a href="https://github.com/solusegu/mlip-course">Source on GitHub</a></p></div></footer>
 <script src="assets/course.js"></script>
+<script src="assets/progress.js"></script>
 </body>
 </html>
