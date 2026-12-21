@@ -1,0 +1,158 @@
+<title>MLIP Schematic</title>
+<meta name="claude:search" content="A schematic diagram explaining how a machine-learned interatomic potential (MLIP) works. Five connected panels follow one catalyst slab with an adsorbate from atomic positions to a neighbor graph, message passing, per-atom energies and finally total energy and forces, with a training band above and simulation uses below. Clean technical-figure style in white and ultramarine, like a journal figure or textbook explainer of neural network potentials such as MACE, NequIP or Allegro.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--soft:light-dark(#55595f,#a9adbd);--line:light-dark(#d9dce2,#2b2e40);--panel:light-dark(#f6f7f9,#151726);--blue:light-dark(#1d2bd8,#7d88ff);--bluet:light-dark(#e6e8fc,#1f2350);--org:light-dark(#c2410c,#ff9a5c);--atom:light-dark(#b9bfca,#4a4f66);--atom2:light-dark(#8e96a6,#6a7090);--o:light-dark(#d43c3c,#ff7a7a);--c:light-dark(#3a3a3a,#c9c9d4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:500 clamp(30px,4vw,46px)/1.08 Spectral,Georgia,serif;letter-spacing:-.02em;margin:0 0 10px;max-width:28ch}
+h2{font:500 26px/1.15 Spectral,Georgia,serif;letter-spacing:-.01em;margin:0 0 12px}
+.lede{font-size:17px;color:var(--soft);max-width:68ch;margin:0}
+.m{font-family:Spectral,Georgia,serif;font-style:italic;font-size:1.08em;white-space:nowrap}
+.train{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:24px;background:var(--panel)}
+.train .k{font-weight:600;font-size:14px;color:var(--blue)}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:15px}
+.pill{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 12px}
+.pill.b{border-color:var(--blue);color:var(--blue)}
+.ar{color:var(--soft)}
+.flowlbl{display:flex;justify-content:space-between;gap:12px;margin:26px 0 8px;font-size:14px;color:var(--soft)}
+.flowlbl b{color:var(--blue);font-weight:600}
+.panels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;position:relative}
+.p{position:relative;display:flex;flex-direction:column;gap:8px}
+.p svg{width:100%;height:auto;display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.p svg text{font-family:Spectral,Georgia,serif;font-style:italic;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.p h3{font:600 15px/1.3 Inter,sans-serif;margin:4px 0 0}
+.p p{margin:0;font-size:14.5px;color:var(--soft);line-height:1.45}
+.p .eq{color:var(--ink);font-size:15px}
+.p:not(:last-child)::after{content:"";position:absolute;right:-17px;top:calc(var(--h,150px)/2 - 6px);width:0;height:0;border-left:10px solid var(--blue);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.back{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin-top:16px;font-size:14.5px;color:var(--org)}
+.back .ln{height:0;border-top:2px dashed var(--org);position:relative}
+.back .ln::before{content:"";position:absolute;left:-2px;top:-7px;border-right:11px solid var(--org);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.back b{font-weight:600}
+.uses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:8px}
+.use{border-top:2px solid var(--ink);padding-top:10px}
+.use h3{font:600 15px/1.3 Inter,sans-serif;margin:0 0 4px}
+.use p{margin:0;font-size:14.5px;color:var(--soft)}
+.limits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.limits h3{font:500 21px/1.2 Spectral,Georgia,serif;margin:0 0 6px}
+.limits p{margin:0;font-size:15px;color:var(--soft)}
+.limits .eq{color:var(--ink)}
+.note{font-size:13px;color:var(--soft);margin-top:22px}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+@media(max-width:980px){.panels{grid-template-columns:repeat(3,minmax(0,1fr))}.p:nth-child(3)::after{display:none}.uses{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.chain .ar{display:none}.chain{gap:8px}.panels{grid-template-columns:minmax(0,1fr);gap:30px}.p svg{max-width:340px}.p:not(:last-child)::after,.p:nth-child(3)::after{display:block;right:auto;left:170px;top:auto;bottom:-22px;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid var(--blue);border-bottom:0}.train{grid-template-columns:minmax(0,1fr)}.limits{grid-template-columns:minmax(0,1fr);gap:18px}.uses{grid-template-columns:minmax(0,1fr)}.back{grid-template-columns:minmax(0,1fr)}.back .ln{display:none}.flowlbl{flex-direction:column;gap:2px}}
+</style>
+
+<div class="band"><div class="wrap">
+<h1>How an MLIP turns atoms into energies and forces</h1>
+<p class="lede">A machine-learned interatomic potential reads each atom's neighborhood, predicts one energy per atom and adds them up. Forces come from differentiating that total, so a single network gives energies, forces and stress at a small fraction of DFT's cost.</p>
+
+<div class="train">
+<div class="k">Training, once</div>
+<div class="chain">
+<span class="pill">DFT labels: energies <span class="m">E</span>, forces <span class="m">F</span>, stress <span class="m">σ</span></span><span class="ar">→</span>
+<span class="pill b">Loss <span class="m">L = w<sub>E</sub>(E − E<sub>DFT</sub>)² + w<sub>F</sub> Σ|F − F<sub>DFT</sub>|²</span></span><span class="ar">→</span>
+<span class="pill">Backpropagate and update the network's weights</span>
+</div>
+</div>
+
+<div class="flowlbl"><span><b>Prediction, every MD step</b>: the forward pass, left to right</span><span>Example: CO on a metal slab</span></div>
+
+<div class="panels" id="panels">
+<div class="p"><svg id="s1" viewBox="0 0 240 200" role="img" aria-label="A metal slab with a CO molecule; one surface atom is highlighted and a dashed circle marks its cutoff radius"></svg>
+<h3>Atoms and a cutoff</h3><p>Positions and elements only. Each atom sees neighbors within <span class="m">r<sub>c</sub></span>, typically 5–6 Å.</p></div>
+<div class="p"><svg id="s2" viewBox="0 0 240 200" role="img" aria-label="The same neighborhood drawn as a graph: atom i joined by edges to each neighbor, one edge labeled with its vector"></svg>
+<h3>A graph of neighbors</h3><p>Atoms become nodes, pairs inside <span class="m">r<sub>c</sub></span> become edges, encoded by length and direction <span class="m">r<sub>ij</sub></span>.</p></div>
+<div class="p"><svg id="s3" viewBox="0 0 240 200" role="img" aria-label="Neighbors send messages into atom i; its feature vector is updated over two layers"></svg>
+<h3>Message passing</h3><p>Each layer updates atom features from neighbors' messages. Equivariant models carry vectors and tensors, not just distances.</p></div>
+<div class="p"><svg id="s4" viewBox="0 0 240 200" role="img" aria-label="Bar chart of predicted energies for individual atoms, with atom i highlighted, summed into a total"></svg>
+<h3>One energy per atom</h3><p>A readout maps each atom's final features to <span class="m">E<sub>i</sub></span>; the total is their sum.</p><p class="eq"><span class="m">E = Σ<sub>i</sub> E<sub>i</sub></span></p></div>
+<div class="p"><svg id="s5" viewBox="0 0 240 200" role="img" aria-label="The slab and CO again, now with force arrows on each atom"></svg>
+<h3>Energy and forces</h3><p>Forces are the exact gradient of the energy, so MD conserves energy.</p><p class="eq"><span class="m">F<sub>i</sub> = −∂E/∂r<sub>i</sub></span></p></div>
+</div>
+
+<div class="back"><span><b>Backward pass</b></span><div class="ln"></div><span>automatic differentiation of <span class="m">E</span> gives every <span class="m">F<sub>i</sub></span> (and stress) from the same network</span></div>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<h2>What you run with it</h2>
+<div class="uses">
+<div class="use"><h3>Relaxations</h3><p>Adsorption geometries and energies at a fraction of DFT's cost.</p></div>
+<div class="use"><h3>NEB barriers</h3><p>Many images and paths screened quickly, then checked with DFT.</p></div>
+<div class="use"><h3>MD at temperature</h3><p>Nanoseconds and thousands of atoms: solvent, interfaces, nanoparticles.</p></div>
+<div class="use"><h3>Free energies</h3><p>Metadynamics or umbrella sampling through PLUMED, with uncertainty checks.</p></div>
+</div>
+<p class="note">Active learning closes the loop: frames where a committee of models disagrees go back to DFT and into the training set.</p>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<h2>The three assumptions behind it</h2>
+<div class="limits">
+<div><h3>Locality</h3><p>Energy is a sum of local terms, so cost grows linearly with atom count. Physics beyond <span class="m">r<sub>c</sub></span>, such as long-range electrostatics at charged interfaces, is missed unless added explicitly.</p></div>
+<div><h3>Symmetry</h3><p>Rotating or translating the system leaves <span class="m">E</span> unchanged and rotates <span class="m">F</span> with it. Equivariant networks (NequIP, Allegro, MACE) build this in, which makes them data-efficient.</p></div>
+<div><h3>A reference ceiling</h3><p>The model reproduces its training DFT, including that functional's errors. It is never more accurate than the data behind it.</p></div>
+</div>
+<p class="note">Schematic, not data: atom positions, energies and forces are drawn for illustration.</p>
+</div></div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const atoms=[];
+const dx=30,rows=[{y:168,o:0,t:'b'},{y:143,o:15,t:'b'},{y:118,o:0,t:'s'}];
+rows.forEach(r=>{for(let k=0;k<9;k++){const x=r.o+k*dx;if(x>=0&&x<=240)atoms.push({x,y:r.y,t:r.t,e:'M'})}});
+atoms.push({x:120,y:94,t:'a',e:'C'},{x:120,y:70,t:'a',e:'O'});
+const I=atoms.find(a=>a.x===120&&a.y===118);
+const RC=56;
+const inC=a=>a!==I&&Math.hypot(a.x-I.x,a.y-I.y)<=RC;
+const rad=a=>a.e==='C'?9:a.e==='O'?9:11;
+const fill=a=>a===I?'var(--blue)':a.e==='C'?'var(--c)':a.e==='O'?'var(--o)':inC(a)?'var(--atom2)':'var(--atom)';
+const circ=(a,extra='')=>`<circle cx="${a.x}" cy="${a.y}" r="${rad(a)}" fill="${fill(a)}" ${extra}/>`;
+const arrowDef=(id,c)=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker></defs>`;
+const s1=document.getElementById('s1');
+s1.innerHTML=`<circle cx="${I.x}" cy="${I.y}" r="${RC}" fill="var(--bluet)" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="5 4"/>`+
+ atoms.filter(a=>a.e==='M').map(a=>circ(a)).join('')+`<line x1="120" y1="94" x2="120" y2="70" stroke="var(--ink)" stroke-width="3"/>`+atoms.filter(a=>a.e!=='M').map(a=>circ(a)).join('')+
+ `<line x1="${I.x}" y1="${I.y}" x2="${I.x+RC*0.71}" y2="${I.y-RC*0.71}" stroke="var(--blue)" stroke-width="1.5"/><text x="${I.x+RC*0.71+4}" y="${I.y-RC*0.71-4}" font-size="17">r<tspan font-size="12" dy="4">c</tspan></text><line x1="76" y1="84" x2="${I.x-12}" y2="${I.y-6}" stroke="var(--ink)" stroke-width="1"/><text x="64" y="82" font-size="17">i</text>`;
+const nb=atoms.filter(inC);
+const z=1.45,cx=120,cy=104;
+const P=a=>({x:cx+(a.x-I.x)*z,y:cy+(a.y-I.y)*z});
+const ip=P(I);
+const s2=document.getElementById('s2');
+const hl=nb.find(a=>a.e==='C');
+s2.innerHTML=arrowDef('ab','var(--blue)')+nb.map(a=>{const p=P(a);return `<line x1="${ip.x}" y1="${ip.y}" x2="${p.x}" y2="${p.y}" stroke="var(--atom2)" stroke-width="1.5"/>`}).join('')+
+ nb.map(a=>{const p=P(a);return `<circle cx="${p.x}" cy="${p.y}" r="${a===hl?10:9}" fill="${fill(a)}" stroke="var(--panel)" stroke-width="2"/>`}).join('')+
+ (()=>{const p=P(hl);const ux=(p.x-ip.x),uy=(p.y-ip.y),L=Math.hypot(ux,uy);return `<line x1="${ip.x}" y1="${ip.y}" x2="${p.x-ux/L*12}" y2="${p.y-uy/L*12}" stroke="var(--blue)" stroke-width="2.5" marker-end="url(#ab)"/><text x="${(ip.x+p.x)/2+8}" y="${(ip.y+p.y)/2+4}" font-size="17">r<tspan font-size="12" dy="4">ij</tspan></text><text x="${p.x+13}" y="${p.y+5}" font-size="17">j</text>`})()+
+ `<circle cx="${ip.x}" cy="${ip.y}" r="12" fill="var(--blue)" stroke="var(--panel)" stroke-width="2"/><text x="${ip.x-26}" y="${ip.y-10}" font-size="17">i</text>`;
+const s3=document.getElementById('s3');
+const js=[{x:28,y:52},{x:22,y:104},{x:28,y:156}],ni={x:84,y:104};
+const feat=(x,lvl)=>{let h='';const v=[[.25,.5,.15,.35,.2,.4],[.55,.35,.7,.3,.6,.45],[.9,.6,.8,.75,.5,.95]][lvl];for(let k=0;k<6;k++)h+=`<rect x="${x}" y="${58+k*16}" width="20" height="13" rx="2" fill="var(--blue)" fill-opacity="${v[k]}"/>`;return h+`<text x="${x+1}" y="${50}" font-size="15">h<tspan font-size="11" dy="-6">${lvl}</tspan></text>`};
+s3.innerHTML=arrowDef('ag','var(--atom2)')+arrowDef('ab3','var(--blue)')+
+ js.map(j=>`<line x1="${j.x+9}" y1="${j.y+(ni.y-j.y)*0.14}" x2="${ni.x-15}" y2="${ni.y+(j.y-ni.y)*0.18}" stroke="var(--atom2)" stroke-width="2" marker-end="url(#ag)"/><circle cx="${j.x}" cy="${j.y}" r="9" fill="var(--atom2)"/>`).join('')+
+ `<text x="34" y="80" font-size="14">m<tspan font-size="10" dy="4">ij</tspan></text><circle cx="${ni.x}" cy="${ni.y}" r="12" fill="var(--blue)"/><text x="${ni.x-4}" y="${ni.y+34}" font-size="17">i</text>`+
+ feat(116,0)+`<line x1="140" y1="104" x2="156" y2="104" stroke="var(--blue)" stroke-width="2" marker-end="url(#ab3)"/>`+feat(160,1)+`<line x1="184" y1="104" x2="200" y2="104" stroke="var(--blue)" stroke-width="2" marker-end="url(#ab3)"/>`+feat(204,2)+
+ `<text x="114" y="176" font-size="14">layer 1 → layer 2</text>`;
+const s4=document.getElementById('s4');
+const ev=[-3.1,-3.6,-4.4,-3.8,-3.2,-5.0,-2.6,-3.9];const hi=2;
+const x0=26,bw=20,g=6,y0=40,sc=22;
+s4.innerHTML=`<line x1="18" y1="${y0}" x2="226" y2="${y0}" stroke="var(--ink)" stroke-width="1.2"/><text x="190" y="${y0-8}" font-size="13">0 eV</text>`+
+ ev.map((v,k)=>`<rect x="${x0+k*(bw+g)}" y="${y0}" width="${bw}" height="${-v*sc}" rx="2" fill="${k===hi?'var(--blue)':'var(--atom)'}"/>`).join('')+
+ `<text x="${x0+hi*(bw+g)+2}" y="${y0+(-ev[hi])*sc+18}" font-size="16">E<tspan font-size="11" dy="4">i</tspan></text>`+
+ `<text x="${x0+6*(bw+g)-14}" y="190" font-size="15">Σ → E</text>`;
+const s5=document.getElementById('s5');
+const fv=a=>{if(a.e==='O')return[-15,-15];if(a.e==='C')return[20,0];const d=a.x-120;if(a.y===118&&d!==0&&Math.abs(d)<=60){const vx=120-a.x,vy=94-a.y,L=Math.hypot(vx,vy),len=Math.abs(d)===30?20:13;return[vx/L*len,vy/L*len]}if(a.y===143&&Math.abs(d)<=45)return[0,Math.abs(d)===15?14:10];return[0,0]};
+s5.innerHTML=arrowDef('ao','var(--org)')+atoms.filter(a=>a.e==='M').map(a=>`<circle cx="${a.x}" cy="${a.y}" r="11" fill="var(--atom)"/>`).join('')+
+ `<line x1="120" y1="94" x2="120" y2="70" stroke="var(--ink)" stroke-width="3"/>`+atoms.filter(a=>a.e!=='M').map(a=>circ(a)).join('')+
+ atoms.map(a=>{const [fx,fy]=fv(a);if(Math.hypot(fx,fy)<3)return '';return `<line x1="${a.x}" y1="${a.y}" x2="${a.x+fx}" y2="${a.y+fy}" stroke="var(--org)" stroke-width="2.5" marker-end="url(#ao)"/>`}).join('')+
+ `<text x="12" y="30" font-size="17">E = Σ E<tspan font-size="11" dy="4">i</tspan></text><text x="150" y="88" font-size="15" style="fill:var(--org)">F<tspan font-size="11" dy="4">i</tspan></text>`;
+const pan=document.getElementById('panels');
+const setH=()=>{const sv=document.getElementById('s1');pan.style.setProperty('--h',sv.getBoundingClientRect().height+'px')};
+const ro=new ResizeObserver(setH);ro.observe(pan);setH();
+}
+</script>

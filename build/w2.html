@@ -1,0 +1,195 @@
+<section id="week2">
+<div class="part"><div class="mwrap"><span class="pn">Week 2</span><h2>Building potentials you can trust</h2><p>Train from scratch, fine-tune foundation models, grow data by active learning, quantify uncertainty, validate against observables, and know when you need physics beyond a local model.</p></div></div>
+
+<article class="day" id="d6"><div class="mwrap">
+<div class="dh"><span class="dn">6</span><h3>Training: losses, splits, metrics and learning curves</h3><span class="meta">Week 2 · about 4 h</span><p class="sum">A training run is a set of choices: how to weight energies against forces, what to normalise, how to split the data and when to stop. Each changes what the model learns.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Write the standard loss and choose energy, force and stress weights.</li><li>Split data so that test errors mean something.</li><li>Report errors per configuration type and read a learning curve.</li><li>Set the hyperparameters that matter most: cutoff, width, l<sub>max</sub>, layers.</li></ul></div>
+<div class="eqb">L = λ<sub>E</sub> Σ<sub>s</sub> [(E<sub>s</sub> − E<sub>s</sub><sup>DFT</sup>)/N<sub>s</sub>]² + (λ<sub>F</sub>/3N) Σ<sub>i</sub>|F<sub>i</sub> − F<sub>i</sub><sup>DFT</sup>|² + λ<sub>σ</sub> Σ|σ − σ<sup>DFT</sup>|²</div>
+<p>Energies are compared per atom so large cells do not dominate. Forces supply most labels, so models usually weight them strongly early in training. MACE then raises the energy weight in a second stage, and averages weights (stochastic weight averaging or an exponential moving average), to tighten energies at the end.</p>
+<h4>Normalisation</h4><p>Subtract E0s (Day 2) so the network learns interaction energies. Scale per-atom outputs by the standard deviation of the forces, and divide message sums by the average number of neighbours. These make training stable across systems of very different size.</p>
+<h4>Splits that test what you care about</h4><p>Consecutive MD frames are near-duplicates, so a random split leaks training data into the test set. Split by configuration type, and hold out whole trajectories, compositions, adsorbates or NEB paths as an out-of-distribution test.</p>
+<h4>Metrics and learning curves</h4><p>Report energy MAE or RMSE in meV/atom and force errors in meV/Å, separately for each configuration type. Train on 10%, 30% and 100% of the data. A curve that is still falling says more data will help; a flat curve says the model or the labels are the limit.</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="lcurve" style="--fh:300px"><svg role="img" aria-label="Schematic learning curves of force error against number of training structures on log-log axes: a from-scratch model falls steeply, a fine-tuned foundation model starts lower, both flatten at a floor set by label noise; the zero-shot error is a horizontal line"></svg></div><figcaption><b>Figure 6.1</b> Typical learning curves (schematic). Fine-tuning starts lower and wins when data are scarce; both reach a floor set by noise in the reference labels.</figcaption></figure>
+<div class="scroll" style="margin-top:16px"><table class="t"><thead><tr><th>Hyperparameter</th><th>Typical start</th><th>Effect</th></tr></thead><tbody>
+<tr><td>Cutoff r<sub>c</sub></td><td class="n">5–6 Å</td><td>Reach versus cost (edges grow as r<sub>c</sub>³)</td></tr>
+<tr><td>Channels / width</td><td class="n">64–128</td><td>Capacity; the main size knob in MACE</td></tr>
+<tr><td>l<sub>max</sub></td><td class="n">1–2</td><td>Angular resolution; cost grows steeply</td></tr>
+<tr><td>Layers</td><td class="n">2 (MACE), 3–5 (NequIP)</td><td>Receptive field and body order</td></tr>
+<tr><td>Force weight</td><td class="n">high, then lower</td><td>Balance of energy and force accuracy</td></tr>
+<tr><td>Precision</td><td class="n">float64 for training</td><td>Stability; float32 is fine for MD</td></tr></tbody></table></div></div></div>
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1063/5.0160326 | Tokita &amp; Behler, "How to train a neural network potential", <i>J. Chem. Phys.</i> 159, 121501 (2023) | step-by-step tutorial on data, training and validation
+arXiv:2206.07697 | Batatia et al., "MACE: higher order equivariant message passing neural networks for fast and accurate force fields", NeurIPS (2022) | the MACE paper, including its training protocol
+10.1021/acs.jpcc.4c00028 | Maxson et al., "Enhancing the quality and reliability of machine learning interatomic potentials through better reporting practices", <i>J. Phys. Chem. C</i> 128, 6524 (2024) | a checklist of what to report
+-->
+</div>
+<div><h4>Lab: train MACE from scratch</h4>
+<ol class="lab"><li>Split your Day 2 data by configuration type; hold out one whole type as an out-of-distribution test.</li><li>Train a small MACE (128 channels, l<sub>max</sub> 1, 2 layers, r<sub>c</sub> 5 Å) for 100–200 epochs.</li><li>Plot energy and force parity coloured by configuration type; report errors per type.</li><li>Repeat with 10% and 30% of the data and plot the learning curve.</li></ol>
+<pre><code>mace_run_train --name=mysys --train_file=train.xyz --valid_fraction=0.1 \
+  --test_file=test.xyz --E0s=average --model=MACE --r_max=5.0 \
+  --num_channels=128 --max_L=1 --energy_key=REF_energy --forces_key=REF_forces \
+  --batch_size=8 --max_num_epochs=200 --swa --device=cuda</code></pre></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>6.1</b> Five force-component errors are 0.02, −0.05, 0.03, 0.01 and −0.04 eV/Å. Compute MAE and RMSE in meV/Å. What does RMSE &gt; MAE tell you?</summary><div class="sol"><p>MAE = (0.02+0.05+0.03+0.01+0.04)/5 = 0.030 eV/Å = 30 meV/Å. RMSE = √[(4+25+9+1+16)×10⁻⁴/5] = √(1.1×10⁻³) = 0.033 eV/Å = 33 meV/Å. RMSE weights large errors more, so RMSE ≫ MAE flags outliers; for Gaussian errors RMSE ≈ 1.25 × MAE.</p></div></details>
+<details class="pb"><summary><b>6.2</b> You train on AIMD frames 1 fs apart with a random 90/10 split and get 8 meV/Å test force error. A held-out trajectory gives 45 meV/Å. Which number do you report?</summary><div class="sol"><p>The held-out trajectory. Frames 1 fs apart are nearly identical, so the random test set contains near-copies of training frames and measures memorisation. 45 meV/Å is the honest error for new configurations; report both and explain the split.</p></div></details>
+<details class="pb"><summary><b>6.3</b> Your learning curve gives force RMSE 120, 70 and 64 meV/Å at 300, 1,000 and 3,000 structures. Should you compute more DFT?</summary><div class="sol"><p>Probably not more of the same. The curve has flattened (−6 meV/Å for 3× data), so the limit is label noise, model capacity or missing physics. Check DFT force convergence, try a larger model or higher l<sub>max</sub>, and look at which configuration types carry the error before buying more data.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>Why are energies compared per atom in the loss?</li><li>Why do many protocols raise the energy weight late in training?</li><li>What does a flat learning curve tell you?</li><li>Which configuration types belong in the test set?</li></ul></div>
+</div>
+</div></article>
+
+<article class="day" id="d7"><div class="mwrap">
+<div class="dh"><span class="dn">7</span><h3>Foundation models, softening and fine-tuning</h3><span class="meta">Week 2 · about 3.5 h</span><p class="sum">Universal models trained on millions of structures run out of the box across the periodic table. They are an excellent start and a poor finish: today you measure their bias and correct it.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Evaluate a universal model zero-shot on your own system and on public benchmarks.</li><li>Recognise systematic softening and its effect on barriers and phonons.</li><li>Choose between naive fine-tuning, replay (multihead) fine-tuning, frozen layers and distillation.</li></ul></div>
+<p>Universal MLIPs such as MACE-MP-0, CHGNet, SevenNet, Orb, MatterSim and UMA are trained on relaxation trajectories and, increasingly, off-equilibrium data (OMat24). Matbench Discovery ranks them on crystal stability, thermal conductivity (κSRME) and geometry. Separate benchmarks test phonons and physical consistency.</p>
+<h4>Systematic softening</h4><p>Training sets dominated by near-equilibrium structures make the learned PES too flat away from minima. Forces are under-predicted, so barriers, phonon frequencies, surface energies and elastic constants come out low. The error is systematic: a single scale factor fixes much of it, and a few fine-tuning structures remove most of it.</p>
+<p>Figure 7.1 shows this, computed for the course: three universal models all give a soft Si lattice. The optical phonon is 18–28% low and the bulk modulus 5–24% low. On ~10,000 phonon calculations, the maximum-frequency MAE ranges from 17 K (MatterSim) to 61 K (MACE-MP-0) and higher for others (Loew 2025).</p>
+<h4>Fine-tuning recipes</h4><ul><li><b>Naive:</b> continue training on your data from the pretrained weights. Simple; can forget other chemistry.</li><li><b>Replay or multihead:</b> mix a sample of the original data back in (MACE's recommended mode for MP models).</li><li><b>Frozen layers:</b> freeze early layers and train the rest; 10–20% of the data can match a from-scratch model (Radova 2025).</li><li><b>Distillation:</b> label many structures with the fine-tuned model and train a smaller, faster one (>10× faster across graph architectures, >100× into ACE; Gardner 2025).</li></ul><p>The <a href="#ls">learning-schemes field guide</a> at the end of this week adds readout-only fine-tuning and LoRA adapters, shows which weights each recipe trains, and counts them for MACE-MP-0.</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="soft" style="--fh:300px"><svg role="img" aria-label="Two horizontal bar charts. Silicon optical phonon frequency at gamma: MACE-MP-0 11.2, SevenNet-0 12.5, MACE-MPA-0 12.7 terahertz against experiment 15.5. Silicon bulk modulus: 74.5, 93.2 and 87.2 gigapascal against experiment 98"></svg></div><figcaption><b>Figure 7.1</b> Computed for this course: Si Γ optical phonon (frozen-phonon, 0.01 Å) and bulk modulus (Birch–Murnaghan) from three universal models after relaxing the lattice. Experiment: 15.6 THz (520.2 cm⁻¹, Raman) and 97.8 GPa.</figcaption></figure>
+<div class="warn" style="margin-top:16px">Before trusting a universal model for barriers, phonons or diffusion, compare it with a handful of DFT calculations on your system. If forces are systematically low, fine-tune.</div></div></div>
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1038/s41524-024-01500-6 | Deng et al., "Systematic softening in universal machine learning interatomic potentials", <i>npj Comput. Mater.</i> 11, 9 (2025) | the softening paper
+10.1038/s42256-025-01055-1 | Riebesell et al., "A framework to evaluate machine learning crystal stability predictions", <i>Nat. Mach. Intell.</i> 7, 836 (2025) | Matbench Discovery
+10.1038/s41524-025-01650-1 | Loew et al., "Universal machine learning interatomic potentials are ready for phonons", <i>npj Comput. Mater.</i> 11, 178 (2025) | phonon benchmark of seven models
+10.1038/s41467-026-76391-w | Póta et al., "Thermal conductivity predictions with foundation atomistic models", <i>Nat. Commun.</i> 17, 10566 (2026) | defines κSRME; fine-tuning lowers it below 0.1
+10.1038/s41524-025-01727-x | Radova et al., "Fine-tuning foundation models of materials interatomic potentials with frozen transfer learning", <i>npj Comput. Mater.</i> 11, 237 (2025) | frozen-layer fine-tuning
+arXiv:2506.10956 | Gardner et al., "Distillation of atomistic foundation models across architectures and chemical domains", arXiv (2025) | fast student models
+-->
+</div>
+<div><h4>Lab: zero-shot, then fine-tune</h4>
+<ol class="lab"><li>Evaluate MACE-MP-0 zero-shot on your test set; make a parity plot of forces and fit the slope (slope &lt; 1 means softening).</li><li>Fine-tune with 50, 200 and all structures, using replay mode.</li><li>Compare a barrier or a phonon frequency before and after.</li></ol>
+<pre><code>mace_run_train --name=ft --foundation_model=medium --multiheads_finetuning=True \
+  --pt_train_file=mp --train_file=train.xyz --test_file=test.xyz \
+  --energy_key=REF_energy --forces_key=REF_forces --E0s=estimated \
+  --max_num_epochs=50 --device=cuda</code></pre></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>7.1</b> From Figure 7.1, compute the percentage error of each model's Si optical phonon and bulk modulus. If the force constant k is too small by a fraction f, by how much is ω off?</summary><div class="sol"><p>Phonon: MACE-MP-0 11.2/15.6 → −28%; SevenNet-0 12.5 → −20%; MACE-MPA-0 12.7 → −19%. Bulk modulus: 74.5/97.8 → −24%; 93.2 → −5%; 87.2 → −11%. Since ω ∝ √k, a −28% frequency error means the curvature is about 48% too small (0.72² = 0.52): small-looking force errors become large errors in second-derivative properties.</p></div></details>
+<details class="pb"><summary><b>7.2</b> A zero-shot parity plot of forces has slope 0.86. Estimate how a 0.60 eV NEB barrier from this model compares with DFT, assuming the whole PES is uniformly scaled.</summary><div class="sol"><p>If forces are 0.86 × DFT along the path, the energy profile, the integral of force along the path, is scaled by 0.86, so the DFT barrier is about 0.60/0.86 ≈ 0.70 eV. A 0.1 eV barrier error changes a room-temperature rate by e<sup>0.1/0.0257</sup> ≈ 50×.</p></div></details>
+<details class="pb"><summary><b>7.3</b> Your fine-tuned model is excellent on your alloy but now fails for bulk oxides the original model handled. What happened, and what are two remedies?</summary><div class="sol"><p>Catastrophic forgetting: naive fine-tuning moved weights away from what the pretraining data needed. Use replay (multihead) fine-tuning, which mixes pretraining data into each batch, or freeze the early layers. If you only ever simulate your alloy, forgetting may be acceptable, but document it.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>Why does softening come from the training data rather than the architecture?</li><li>Which properties suffer most from softening?</li><li>When is a zero-shot model good enough?</li><li>What does κSRME measure?</li></ul></div>
+</div>
+</div></article>
+
+<article class="day" id="d8"><div class="mwrap">
+<div class="dh"><span class="dn">8</span><h3>Data generation and active learning</h3><span class="meta">Week 2 · about 4 h</span><p class="sum">Most of the effort in a good potential goes into choosing which structures to compute. Active learning lets the model tell you where it is unsure, so DFT is spent only there.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Design a sampling plan for a new system.</li><li>Run query-by-committee active learning and choose a threshold.</li><li>Compare committee, Bayesian and D-optimality selection.</li><li>Decide when to stop.</li></ul></div>
+<h4>Where to sample</h4><p>Start broad and cheap: relaxations, rattled and strained cells, short AIMD at several temperatures, surfaces and defects, and normal-mode displacements for molecules (the ANI approach). Then let the model explore: run MLIP-MD hotter than you need, NEB, metadynamics and structure search, and collect the configurations it finds.</p>
+<h4>How to select</h4><ul><li><b>Query by committee:</b> train 3–5 models with different seeds; select frames where their forces disagree most. ANI-1x reached better accuracy than random sampling with 10% of the data (Smith 2018).</li><li><b>Bayesian uncertainty:</b> Gaussian-process variance in GAP or FLARE decides on the fly when to call DFT during MD.</li><li><b>D-optimality:</b> for linear models such as MTP, measure extrapolation and stop MD before it leaves the trained region (Podryabinkin &amp; Shapeev 2017).</li><li><b>Diversity:</b> among uncertain frames, pick diverse ones (farthest-point or clustering) so one event does not fill the batch.</li></ul>
+<h4>When to stop</h4><p>Stop when new exploration rarely crosses the threshold and the observables you care about, such as a barrier, a diffusion coefficient or a density, stop changing between rounds. Uncertainty-biased MD (Kulichenko 2023) reaches rare configurations faster than plain MD. Try the selection loop yourself in the interactive Figure LS.6 of the <a href="#ls">field guide</a>.</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="alloop" style="--fh:360px"><svg role="img" aria-label="Active-learning cycle with five stations: train a committee, explore with MD or NEB, score uncertainty, select frames above threshold, label with DFT, then back to training"></svg></div><figcaption><b>Figure 8.1</b> The active-learning loop. Each round adds tens to hundreds of DFT single points.</figcaption></figure></div></div>
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1063/1.5023802 | Smith et al., "Less is more: sampling chemical space with active learning", <i>J. Chem. Phys.</i> 148, 241733 (2018) | query by committee; ANI-1x
+10.1016/j.commatsci.2017.08.031 | Podryabinkin &amp; Shapeev, "Active learning of linearly parametrized interatomic potentials", <i>Comput. Mater. Sci.</i> 140, 171 (2017) | D-optimality for MTP
+10.1038/s41524-020-0283-z | Vandermause et al., "On-the-fly active learning of interpretable Bayesian force fields for atomistic rare events", <i>npj Comput. Mater.</i> 6, 20 (2020) | FLARE
+10.1016/j.cpc.2020.107206 | Zhang et al., "DP-GEN: a concurrent learning platform", <i>Comput. Phys. Commun.</i> 253, 107206 (2020) | automated committee workflow
+10.1038/s43588-023-00406-5 | Kulichenko et al., "Uncertainty-driven dynamics for active learning of interatomic potentials", <i>Nat. Comput. Sci.</i> 3, 230 (2023) | bias MD toward uncertain regions
+10.1073/pnas.2110077118 | Schran et al., "Machine learning potentials for complex aqueous systems made simple", <i>PNAS</i> 118, e2110077118 (2021) | a practical recipe for liquids and interfaces
+-->
+</div>
+<div><h4>Lab: three rounds of active learning</h4>
+<ol class="lab"><li>Train a committee of 4 MACE models (different seeds) on your Day 6 data.</li><li>Run 20 ps of MLIP-MD at 1.5× your target temperature; compute the force standard deviation per frame.</li><li>Pick the 30 most uncertain, diverse frames; compute DFT single points; retrain.</li><li>Repeat twice; plot the maximum uncertainty and one observable against round number.</li></ol>
+<pre><code>import numpy as np
+F = np.stack([m.get_forces(at) for m in committee])   # (n_models, N, 3)
+sigma = np.linalg.norm(F.std(axis=0), axis=1).max()   # worst atom, eV/Å</code></pre></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>8.1</b> Your committee's force spread is 0.04 eV/Å on the test set, where true errors average 0.06 eV/Å. Where would you set the selection threshold?</summary><div class="sol"><p>Calibrate first: true error is about 1.5× the committee spread here. A threshold of 2–3× the typical in-distribution spread (0.08–0.12 eV/Å) selects frames whose expected error is 0.12–0.18 eV/Å, which is clearly out of distribution, without flooding DFT with ordinary frames. Check it by computing DFT for a few frames just above and below.</p></div></details>
+<details class="pb"><summary><b>8.2</b> Random sampling needs 100,000 structures for your target accuracy; active learning reaches it with 10% of the data, as in Smith 2018. Each DFT call costs 50 CPU-hours. How many CPU-hours does active learning save, and what does it cost instead?</summary><div class="sol"><p>90,000 × 50 = 4.5 million CPU-hours saved. The cost is the committee training and MLIP exploration between rounds, usually a few GPU-days, and the engineering effort of running the loop.</p></div></details>
+<details class="pb"><summary><b>8.3</b> Why can a committee be confidently wrong, and what protects you?</summary><div class="sol"><p>Committee members share the same training data and architecture biases, so they can agree on the same wrong answer in regions far from data, for example a missing repulsive wall at short distances. Protection: include high-energy and short-distance configurations deliberately, use physically motivated baselines such as ZBL repulsion, and spot-check with DFT.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>Why explore hotter than your target conditions?</li><li>What is the difference between model and data uncertainty?</li><li>Why add a diversity step after ranking by uncertainty?</li><li>What is your stopping criterion?</li></ul></div>
+</div>
+</div></article>
+
+<article class="day" id="d9"><div class="mwrap">
+<div class="dh"><span class="dn">9</span><h3>Uncertainty and validation</h3><span class="meta">Week 2 · about 3.5 h</span><p class="sum">A low test error is necessary and nowhere near sufficient. Validation shows the model behaves where you will use it; uncertainty tells you when it does not.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Compare ensemble, shallow-ensemble and single-model uncertainty methods.</li><li>Check that uncertainties are calibrated.</li><li>Climb the validation ladder from errors to observables.</li><li>Spot the common failure modes of MLIP-MD.</li></ul></div>
+<h4>Uncertainty methods</h4><p>Deep ensembles remain the robust baseline: across rMD17, ammonia and silica glass, mean-variance, evidential and mixture-model single networks did not consistently beat them (Tan 2023). Shallow or last-layer ensembles give most of the benefit at near single-model cost and propagate uncertainty to observables (Kellner &amp; Ceriotti 2024). Readout ensembles and quantile regression add uncertainty to foundation models (Bilbrey 2025). The <a href="#ls">field guide</a> derives Gaussian-process variance and committee spread and shows where each can mislead.</p>
+<h4>Calibration</h4><p>An uncertainty is useful only if it predicts the error. Plot |error| against predicted σ in bins; a calibrated model follows the diagonal. Rescale σ by a single factor fitted on validation data if needed.</p>
+<h4>The validation ladder</h4><ol><li>Errors by configuration type, never one global number.</li><li>Stable dynamics: NVE energy drift, no collapsing atoms or melting surfaces in long runs.</li><li>Observables against reference: lattice constants, elastic constants, phonons, adsorption energies, barriers, RDFs, densities.</li><li>Transfer: a new composition, coverage, facet or temperature.</li><li>Uncertainty along production runs, with DFT spot checks.</li></ol>
+<p>MLIP Arena collects physical-consistency tests such as dimer curves and energy conservation across many models (Chiang 2025).</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="committee" style="--fh:280px"><svg role="img" aria-label="Schematic of committee force disagreement along an MD trajectory: a low noisy baseline with three spikes above a threshold line, marked as frames to send to DFT"></svg></div><figcaption><b>Figure 9.1</b> Committee disagreement along MD (schematic). Spikes mark configurations unlike the training data.</figcaption></figure>
+<div class="warn" style="margin-top:16px">Common failures: atoms fusing at short range (a "hole" in the PES), surfaces melting far below the melting point, slow energy drift from discontinuous forces, and drifting density in molecular liquids. Each passes a low test error.</div></div></div>
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1038/s41524-023-01180-8 | Tan et al., "Single-model uncertainty quantification in neural network potentials does not consistently outperform model ensembles", <i>npj Comput. Mater.</i> 9, 225 (2023) | ensembles as the baseline
+10.1088/2632-2153/ad594a | Kellner &amp; Ceriotti, "Uncertainty quantification by direct propagation of shallow ensembles", <i>Mach. Learn.: Sci. Technol.</i> 5, 035006 (2024) | cheap ensembles and error propagation
+10.1038/s41524-025-01572-y | Bilbrey et al., "Uncertainty quantification for neural network potential foundation models", <i>npj Comput. Mater.</i> 11, 109 (2025) | uncertainty for MACE-MP-0
+10.52202/085713-4410 | Chiang et al., "MLIP Arena", NeurIPS 38 (2025) | physical-consistency benchmarks
+-->
+</div>
+<div><h4>Lab: break your model on purpose</h4>
+<ol class="lab"><li>Run 50 ps NVE with your Day 6 model; plot total energy and fit the drift in meV/atom/ps.</li><li>Compute a dimer curve for each element pair from 0.5 Å to r<sub>c</sub>; look for unphysical minima at short range.</li><li>Run MD 300 K above your target temperature; watch for collapse; record when the committee spread spikes.</li><li>Make a calibration plot of |error| against committee σ on your test set.</li></ol></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>9.1</b> In 50 ps of NVE MD on 512 atoms, total energy rises linearly by 0.26 eV. Compute the drift in meV/atom/ps. Is it acceptable?</summary><div class="sol"><p>0.26 eV / 512 / 50 ps = 1.0×10⁻⁵ eV/atom/ps = 0.01 meV/atom/ps. Fine for a 50 ps run, but over 1 ns it accumulates 10 meV/atom. In NVE, where about 3k<sub>B</sub>T is stored per atom, that heats the system by roughly 40 K. For nanosecond NVE runs, halve the time step, check force smoothness and precision (float32), or use a thermostat; aim for drift well below this.</p></div></details>
+<details class="pb"><summary><b>9.2</b> In one bin your model predicts σ = 0.05 eV/Å, but the RMSE of frames in that bin is 0.12 eV/Å. What do you do?</summary><div class="sol"><p>The model is overconfident by about 2.4×. Fit a calibration factor on validation data (σ′ = 2.4σ) and use σ′ for thresholds. If the factor varies strongly between bins or configuration types, the uncertainty is also poorly ranked; switch to a larger or more diverse ensemble.</p></div></details>
+<details class="pb"><summary><b>9.3</b> A dimer curve for O–O shows a minimum at 0.9 Å, 3 eV below the true O₂ minimum. Why did training miss it, and how do you fix it?</summary><div class="sol"><p>No training structure had O atoms that close, so the model extrapolated freely. Add very short-distance configurations, such as compressed dimers and high-temperature collisions, to the data, or add a physical repulsive baseline (for example ZBL) that dominates at short range.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>Why do ensembles remain the baseline for uncertainty?</li><li>What does a calibration plot show?</li><li>Name three failures that a low test error does not catch.</li><li>Which rung of the ladder matters most for your project?</li></ul></div>
+</div>
+</div></article>
+
+<article class="day" id="d10"><div class="mwrap">
+<div class="dh"><span class="dn">10</span><h3>Beyond locality: charges, fields, higher-level theory and quantum nuclei</h3><span class="meta">Week 2 · about 4 h</span><p class="sum">A local model sees nothing beyond its cutoff and nothing about electrons. Today covers the extensions you need for ionic systems, interfaces, charged molecules, coupled-cluster accuracy and light atoms.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Recognise when long-range electrostatics matter, and when they do not.</li><li>Explain charge equilibration, Wannier-centre, latent-charge and Ewald message-passing approaches.</li><li>Use Δ-learning and transfer learning to reach beyond DFT accuracy.</li><li>Decide when nuclear quantum effects matter and run path-integral MD.</li></ul></div>
+<h4>Long-range electrostatics and charges</h4><p>Coulomb energy decays as 1/r, so a 5 Å cutoff misses it. For many bulk solids this is harmless: long-range terms did not change Li transport in Li₇P₃S₁₁ (Staacke 2021). It matters for ionic liquids, electrolyte interfaces, charged molecules, dielectric response and applied fields. Options include:</p>
+<ul><li>4G-HDNNP: charge equilibration with learned electronegativities (Ko 2021).</li><li>DPLR: Wannier-centroid charges (Zhang 2022).</li><li>Latent Ewald summation (LES): charges learned from energies and forces alone, at about 2× cost (Cheng 2025).</li><li>Ewald message passing (Kosmala 2023), and MACELES-OFF for molecules (Kim 2025).</li></ul>
+<h4>Charge, spin, fields and dispersion</h4><p>Molecular models that accept total charge and spin (SpookyNet, AIMNet2, UMA with the omol task) handle ions and radicals. CHGNet learns magnetic moments as a proxy for oxidation state. Response-augmented models learn polarisation and Born effective charges, so they respond to electric fields. Dispersion is often added as a separate D3 or MBD term.</p>
+<h4>Beyond the DFT ceiling</h4><p>Δ-learning fits the difference between a cheap and an expensive method, and transfer learning pretrains on DFT then retrains on a little coupled-cluster data. ANI-1ccx used about 500,000 CCSD(T)/CBS points after 5 million DFT points to reach coupled-cluster accuracy for reactions and torsions (Smith 2019). Multi-fidelity training, a third route, and a computed Δ-learning example are in the <a href="#ls">field guide</a>.</p>
+<h4>Nuclear quantum effects</h4><p>Light atoms have zero-point energy far above k<sub>B</sub>T. Path-integral MD with an MLIP (i-PI) captures it at a few times classical cost. It mattered for water's melting point (Cheng 2019) and for proton hopping in zeolites up to about 470 K (Bocus 2023).</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="longrange" style="--fh:300px"><svg role="img" aria-label="Two panels. Left: a local model, atom i with neighbours inside a dashed cutoff circle, a distant atom outside marked invisible. Right: a long-range model, the same atom with a positive charge interacting through a dashed Coulomb line with a distant negative charge"></svg></div><figcaption><b>Figure 10.1</b> Local versus long-range models. Charges from charge equilibration or latent learning are summed by Ewald methods, so distant ions interact.</figcaption></figure>
+<div class="scroll" style="margin-top:16px"><table class="t"><thead><tr><th>Need</th><th>Approach</th></tr></thead><tbody>
+<tr><td>Ionic liquids, interfaces</td><td>4G-HDNNP, DPLR, LES</td></tr>
+<tr><td>Charged or radical molecules</td><td>AIMNet2, SpookyNet, UMA omol</td></tr>
+<tr><td>Applied field or potential</td><td>Polarisation-aware MLIPs (Day 18)</td></tr>
+<tr><td>Coupled-cluster accuracy</td><td>Δ-learning, transfer learning</td></tr>
+<tr><td>H, Li, proton transfer at room temperature</td><td>Path-integral MD (i-PI)</td></tr></tbody></table></div></div></div>
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1038/s41467-020-20427-2 | Ko et al., "A fourth-generation high-dimensional neural network potential with accurate electrostatics including non-local charge transfer", <i>Nat. Commun.</i> 12, 398 (2021) | 4G-HDNNP
+10.1063/5.0083669 | Zhang et al., "A deep potential model with long-range electrostatic interactions", <i>J. Chem. Phys.</i> 156, 124107 (2022) | DPLR
+10.1038/s41524-025-01577-7 | Cheng, "Latent Ewald summation for machine learning of long-range interactions", <i>npj Comput. Mater.</i> 11, 80 (2025) | LES
+10.1021/acsaem.1c02363 | Staacke et al., "On the role of long-range electrostatics in machine-learned interatomic potentials for complex battery materials", <i>ACS Appl. Energy Mater.</i> 4, 12562 (2021) | when long-range does not matter
+10.1038/s41467-019-10827-4 | Smith et al., "Approaching coupled cluster accuracy with a general-purpose neural network potential through transfer learning", <i>Nat. Commun.</i> 10, 2903 (2019) | ANI-1ccx
+10.1063/5.0215869 | Litman et al., "i-PI 3.0: a flexible and efficient framework for advanced atomistic simulations", <i>J. Chem. Phys.</i> 161, 062504 (2024) | path-integral MD with MLIPs
+-->
+</div>
+<div><h4>Lab: see what a cutoff misses</h4>
+<ol class="lab"><li>Place Na⁺ and Cl⁻ in a large box at separations from 3 to 15 Å; compute the energy with a short-range model (MACE-OFF or UMA omol with charges) and compare with Coulomb's 14.40/r eV.</li><li>Add D3 dispersion to a MACE model with <code>ase.calculators.mixing.SumCalculator</code>; compare a benzene-dimer binding curve with and without it.</li><li>If time allows, run 10 ps of path-integral MD of water (8 beads) with i-PI and compare the O–H RDF with classical MD.</li></ol></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>10.1</b> What is the Coulomb energy of Na⁺ and Cl⁻ at 8 Å in vacuum and in water (ε<sub>r</sub> ≈ 78)? What does a model with r<sub>c</sub> = 5 Å give?</summary><div class="sol"><p>Vacuum: −14.40/8 = −1.80 eV. Water: −1.80/78 = −0.023 eV, about k<sub>B</sub>T. A 5 Å local model gives exactly zero interaction at 8 Å. In water, screening by solvent molecules that are inside the cutoff partly rescues local models; in vacuum or at interfaces it does not.</p></div></details>
+<details class="pb"><summary><b>10.2</b> The O–H stretch in water is about 3,700 cm⁻¹. Compute its zero-point energy and compare it with k<sub>B</sub>T at 300 K.</summary><div class="sol"><p>ZPE = ½hν = ½ × 3,700 cm⁻¹ × 1.2398×10⁻⁴ eV/cm⁻¹ = 0.229 eV, about 9× k<sub>B</sub>T (0.0259 eV). Classical MD gives this mode only ≈ k<sub>B</sub>T of energy, so nuclear quantum effects change hydrogen-bond structure and proton transfer.</p></div></details>
+<details class="pb"><summary><b>10.3</b> CCSD(T) single points cost 200× a DFT single point. You have 50,000 DFT structures. Plan a transfer-learning budget that keeps CCSD(T) cost equal to the DFT cost.</summary><div class="sol"><p>Equal cost allows 50,000/200 = 250 CCSD(T) points. Pretrain on all DFT data, then fine-tune on 250 diverse CCSD(T) structures selected by active learning, or fit a Δ-model (CCSD(T) − DFT), which is smoother and needs fewer points. ANI-1ccx used a 10:1 ratio, 5 M DFT to 0.5 M CCSD(T).</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>For which systems are long-range terms essential, and for which unnecessary?</li><li>How do latent charges differ from fitted DFT charges?</li><li>Why is Δ-learning easier than learning the full energy?</li><li><b>Week 2 deliverable:</b> a validated potential for your system: errors by type, learning curve, one active-learning round and one observable against reference.</li></ul></div>
+</div>
+</div></article>
+</section>

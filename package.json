@@ -1,0 +1,9 @@
+{
+  "name": "mlip-course",
+  "private": true,
+  "description": "Build tools for the MLIP course web page and PowerPoint",
+  "dependencies": {
+    "playwright": "^1.49.0",
+    "pptxgenjs": "4.0.1"
+  }
+}

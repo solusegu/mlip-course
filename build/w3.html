@@ -1,0 +1,365 @@
+<section id="week3">
+<div class="part"><div class="mwrap"><span class="pn">Week 3</span><h2>Simulation methods: from trajectories to properties</h2><p>Run MLIP molecular dynamics well, then turn trajectories and energy surfaces into numbers you can compare with experiment: transport coefficients, free energies, phonons, elastic and thermal properties, defect and surface energies.</p></div></div>
+
+<article class="day" id="d11"><div class="mwrap">
+<div class="dh"><span class="dn">11</span><h3>Molecular dynamics with MLIPs</h3><span class="meta">Week 3 · about 4.5 h</span><p class="sum">MLIPs make long, large MD routine. Getting reliable numbers still depends on the time step, the thermostat, equilibration, statistics, and on getting the trained model into the MD engine correctly.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Choose a time step, thermostat and barostat for a given system.</li><li>Pick an MD engine, export a trained model into it, and check that the engine reproduces the Python model.</li><li>Explain how parallel MD handles ghost atoms for strictly local and message-passing models.</li><li>Equilibrate, then estimate statistical error by block averaging.</li><li>Measure and report performance in atom-steps per second.</li></ul></div>
+<h4>Integrator and time step</h4><p>Velocity Verlet with a time step about one-tenth of the fastest vibrational period is standard: 0.5 fs with O–H or C–H bonds, 1–2 fs for heavier atoms. Hydrogen-mass repartitioning or constraints allow longer steps in molecular systems.</p>
+<h4>Thermostats and barostats</h4><p>Langevin dynamics is robust for sampling but perturbs dynamics. Stochastic velocity rescaling (Bussi) and Nosé–Hoover chains preserve dynamics better, so use them, or NVE after equilibration, for transport properties. Use a barostat (NPT) to find the density first, then switch to NVT or NVE at that density.</p>
+<h4>Engines</h4><ul><li><b>ASE:</b> prototyping, tests and small runs.</li><li><b>LAMMPS:</b> large materials systems on many GPUs.</li><li><b>OpenMM with openmm-ml:</b> molecules and biomolecules, including ML/MM.</li><li><b>GROMACS (2025 and later):</b> ML/MM inside an existing GROMACS workflow.</li><li><b>CP2K:</b> MLIPs next to DFT, QM/MM and CP2K's sampling tools.</li><li><b>i-PI:</b> path integrals and advanced sampling, with any of the others as the force engine.</li><li><b>TorchSim:</b> many small systems at once on one GPU.</li></ul><p>The section below shows how a trained model gets into each one.</p>
+<h4>Statistics</h4><p>Discard equilibration, then split the production run into blocks longer than the correlation time. The standard error is the standard deviation of block means divided by √(number of blocks). Report it.</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="rdf" style="--fh:300px"><svg role="img" aria-label="Computed oxygen-oxygen radial distribution function of liquid water from a short MACE-MP-0 small MD run. Its first peak is taller and at slightly shorter distance than the experimental peak at 2.80 angstrom with height 2.57."></svg></div><figcaption><b>Figure 11.1</b> Computed for this course: O–O radial distribution function of 64 water molecules at 300 K with <!--WATERMODEL--> (Langevin, 0.5 fs, <!--WATERPS--> ps of production on a CPU). Experiment (X-ray): first peak 2.80 Å, height 2.57 (Skinner 2013). The model's first peak is too tall and slightly too close (<!--WATERPEAK-->), the over-structuring typical of liquid water described with PBE, the functional this model was trained on. The potential faithfully reproduces its reference, and the reference is the problem; see Morawietz 2016 on how functional and dispersion choices change water. Lab step 3 asks you to repeat this with MACE-OFF.</figcaption></figure></div></div>
+<div class="prose"><h4 style="font:500 25px/1.2 Spectral,Georgia,serif;margin:34px 0 8px">Running an MLIP inside an MD engine</h4><p>A model trained in Python is only useful once an MD engine can call it at every step. The route is the same everywhere (Figure 11.2): export or compile the trained model into the format the engine reads, run it, and check that the engine reproduces the Python model before any production run. What changes between engines is the file format, how parallel runs split the system, and the units.</p></div>
+<figure class="fg" style="margin-top:12px"><div class="fig mtall" data-fig="mdpipe" style="--fh:230px;--fhm:440px"><svg role="img" aria-label="Four steps in a row: train in Python, export or compile the model, run it in the engine, and check energies, forces and NVE drift. Below the run step, five engines and how the model plugs in: LAMMPS through a pair style, OpenMM through an ML force, GROMACS through its NNP interface, i-PI through a socket and ASE through a calculator"></svg></div><figcaption><b>Figure 11.2</b> From training to production. The same weights, cutoff and element order pass through every step; only the file format changes. Each engine has its own entry point.</figcaption></figure>
+<div class="cols" style="margin-top:22px"><div class="prose">
+<h4>Four ways into LAMMPS</h4><ul><li><b>Built-in pair styles:</b> <code>pace</code> (ACE), <code>quip</code> (GAP) and <code>mliap</code> (ML-IAP), switched on with CMake options such as <code>-D PKG_ML-PACE=on</code>.</li><li><b>Pair styles patched into the source:</b> NequIP and Allegro (<code>pair_nequip_allegro</code>), SevenNet (<code>e3gnn</code>), MTP (<code>pair_style mlip</code>) and DeePMD-kit's built-in mode.</li><li><b>Runtime plugins:</b> DeePMD-kit can instead be loaded with <code>plugin load libdeepmd_lmp.so</code>.</li><li><b>ML-IAP "unified" with KOKKOS and Python:</b> <code>pair_style mliap unified model.pt 0</code>. MACE, NequIP/Allegro and SevenNet all export to this route. It needs LAMMPS from 10 September 2025 or later, built with KOKKOS, ML-IAP, ML-SNAP and PYTHON.</li></ul>
+<p>LAMMPS now builds these packages with CMake only: the traditional <code>make</code> build no longer covers ML-IAP with Python, ML-PACE or ML-QUIP.</p>
+<h4>Parallel runs and ghost atoms</h4><p>LAMMPS splits space among MPI ranks or GPUs, and each keeps copies of neighbouring atoms, called ghosts, within a communication cutoff. A strictly local model (ACE, DeePMD's se_e2_a descriptor, Allegro, GAP, MTP) needs ghosts out to one cutoff. A message-passing model with T layers sees T × r<sub>c</sub>, so it needs either a halo of T × r<sub>c</sub> or an exchange of ghost features after every layer (Figure 11.3). ML-IAP with KOKKOS does the per-layer exchange, and SevenNet's <code>e3gnn/parallel</code> does the same (Park 2024).</p>
+<ul><li><b>MACE:</b> ML-IAP with KOKKOS runs on several GPUs (still marked beta). Without KOKKOS, ML-IAP refuses MACE models with more than one layer. The older <code>pair_style mace</code> is single-GPU and is being retired in favour of ML-IAP.</li><li><b>NequIP:</b> <code>pair_style nequip</code> runs on one MPI rank only; use ML-IAP for several ranks.</li><li><b>Allegro:</b> <code>pair_style allegro</code> runs on many ranks and GPUs because the model is strictly local (Musaelian 2023; Kozinsky 2023).</li><li><b>DeePMD-kit and ACE:</b> standard domain decomposition, at most one GPU per rank for DeePMD; <code>pace/kk</code> runs ACE on GPUs.</li><li><b>Other engines:</b> CP2K evaluates the whole system on every rank; OpenMM-ML runs on one device; GROMACS 2026 runs NNP inference on its main rank only (from the source code, not stated in the manual).</li></ul>
+<h4>Units, element order and precision</h4><ul><li><b>Units:</b> use <code>units metal</code> (Å, eV, ps) in LAMMPS for eV/Å models. ACE and GAP require it; DeePMD converts <code>real</code> and <code>si</code> automatically; MACE, NequIP and Allegro do no conversion at all. OpenMM and GROMACS work in nm and kJ/mol, so wrappers multiply lengths by 10 and energies by 96.485 (eV) or 2625.5 (Hartree).</li><li><b>Element order:</b> <code>pair_coeff * * O H</code> maps LAMMPS type 1 to O and type 2 to H. A mismatch with the data file is the most common failure: runs blow up at once or behave strangely.</li><li><b>Precision:</b> use float64 for relaxations, phonons and finite differences. float32 speeds up MD but compare it with float64 first. <code>nequip-compile</code> checks the compiled model against the original (tolerance 5×10<sup>−5</sup> for float32, 10<sup>−12</sup> for float64); GROMACS passes coordinates to the model in float32.</li><li><b>Neighbour lists:</b> the LAMMPS default skin is 2 Å in metal units, and "Dangerous builds" in the log must be zero.</li></ul>
+<h4>Check before production</h4><ol><li><b>Same structure, same numbers.</b> Evaluate one periodic structure in Python and in the engine (<code>run 0</code> in LAMMPS; <code>getState(getEnergy=True, getForces=True)</code> in OpenMM). After unit conversion, aim for about 10<sup>−6</sup> relative agreement in float64 and 10<sup>−4</sup>–10<sup>−5</sup> in float32.</li><li><b>Same numbers on more GPUs.</b> Repeat on 1, 2 and 4 ranks; ghost-exchange errors show up here, especially for message-passing models.</li><li><b>Energy conservation.</b> Run NVE from an equilibrated state at 0.5–1 fs and report the drift per atom per ns. Direct-force (non-conservative) models fail this test even with small force errors (Bigi 2024; Fu 2023).</li><li><b>Time-step test.</b> Halving the time step should cut energy fluctuations about four-fold for velocity Verlet.</li><li><b>Speed.</b> Report atom-steps per second for your system. For many small systems, a batched engine such as TorchSim (Cohen 2025) beats running them one by one.</li></ol>
+<p class="note">The tolerances above are this course's guidance, not values from the codes' documentation.</p>
+</div>
+<div><figure class="fg"><div class="fig mtall" data-fig="halo" style="--fh:300px;--fhm:540px"><svg role="img" aria-label="Two panels with two GPU domains side by side. Left, a strictly local model: the first GPU needs ghost copies of atoms within one cutoff of the boundary. Right, a two-layer message-passing model: the ghost region is twice as wide, unless features are exchanged after every layer"></svg></div><figcaption><b>Figure 11.3</b> Ghost atoms in domain decomposition (schematic). A strictly local model needs neighbours within one cutoff of the domain boundary. A message-passing model with T layers needs T × r<sub>c</sub>, unless the engine exchanges ghost features after every layer, as ML-IAP with KOKKOS and SevenNet's e3gnn/parallel do.</figcaption></figure></div></div>
+<div class="prose"><h4 style="font:500 25px/1.2 Spectral,Georgia,serif;margin:34px 0 8px">Which engine runs which model</h4></div>
+<div class="scroll"><table class="t"><thead><tr><th>Engine</th><th>How the model plugs in</th><th>Models</th><th>Parallel runs</th><th>Best for</th></tr></thead><tbody>
+<tr><td>LAMMPS</td><td>Pair styles: <code>mliap unified</code> (MACE, NequIP/Allegro, SevenNet), <code>nequip</code>/<code>allegro</code>, <code>deepmd</code>, <code>pace</code>, <code>e3gnn</code>, <code>quip</code>, <code>mlip</code></td><td>Nearly all materials MLIPs</td><td>MPI and multi-GPU domain decomposition; millions of atoms with Allegro</td><td>Large materials systems and long runs</td></tr>
+<tr><td>OpenMM</td><td><code>openmm-ml</code>'s <code>MLPotential</code> (version 1.9 needs OpenMM 8.6.1 or later) or <code>openmm-torch</code></td><td>MACE-OFF and other MACE models, ANI-2x, AIMNet2, NequIP/Allegro, Orb-v3, FeNNix, TorchMD-Net/AceFF, DeePMD (plugin)</td><td>One device per simulation</td><td>Biomolecules; ML/MM with <code>createMixedSystem</code></td></tr>
+<tr><td>GROMACS 2025 and later</td><td>NNPot interface: a TorchScript model plus <code>nnpot-*</code> options in the .mdp file; 2026 adds pair lists and electrostatic embedding</td><td>Any TorchScript model with the expected inputs (ANI-2x in the manual; MACE-type models since 2026)</td><td>NNP inference on one rank</td><td>ML/MM of proteins and ligands in a GROMACS workflow</td></tr>
+<tr><td>CP2K</td><td><code>&amp;FORCEFIELD/&amp;NONBONDED</code> sections: <code>&amp;NEQUIP</code> (NequIP or Allegro), <code>&amp;DEEPMD</code>, <code>&amp;ACE</code>; <code>&amp;MACE</code> in development versions</td><td>NequIP, Allegro, DeePMD, ACE</td><td>Whole system on every rank</td><td>Combining MLIPs with CP2K's DFT, QM/MM and sampling</td></tr>
+<tr><td>i-PI</td><td>Server that moves nuclei and path-integral beads; clients over sockets: its Python driver (<code>mace</code>, <code>pet</code>, <code>so3lr</code>, <code>metatomic</code>, <code>ase</code>), ASE's <code>SocketClient</code>, LAMMPS <code>fix ipi</code>, DeePMD's <code>dp_ipi</code></td><td>Any model with an ASE calculator or LAMMPS pair style</td><td>Beads spread over several clients</td><td>Path-integral MD and advanced sampling</td></tr>
+<tr><td>ASE</td><td><code>atoms.calc = ...</code></td><td>Almost all</td><td>One process, one structure</td><td>Prototyping, tests and small runs</td></tr>
+<tr><td>TorchSim</td><td>Batched GPU MD and relaxation in PyTorch</td><td>MACE, fairchem (UMA), SevenNet, MatterSim, NequIP, metatomic, Nequix</td><td>Many systems at once on each GPU</td><td>High-throughput MD and relaxations</td></tr>
+<tr><td>JAX-MD</td><td>Differentiable MD in JAX</td><td>Behler–Parrinello, JAX versions of NequIP, MACE and UMA</td><td>Research code</td><td>Differentiable simulation</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:8px">Versions checked in December 2026: LAMMPS 13 Nov 2026, mace-torch 0.3.17, nequip 0.19.2 and nequip-allegro 0.8.3, DeePMD-kit 3.2.1, SevenNet 0.13.0, OpenMM 8.6.1 with OpenMM-ML 1.9, GROMACS 2026.4, CP2K 2026.2, i-PI 3.3.1, ASE 3.30.0 and TorchSim 0.8.0. These interfaces change quickly; check the current documentation before you build.</p>
+<div class="sect">
+<div><h4>LAMMPS + MACE on several GPUs (ML-IAP)</h4>
+<pre><code># export on a GPU like the one you will run on
+mace_create_lammps_model my.model --format=mliap
+#   -> my.model-mliap_lammps.pt
+
+# in.lammps
+units         metal
+atom_style    atomic
+newton        on
+read_data     structure.data
+pair_style    mliap unified my.model-mliap_lammps.pt 0
+pair_coeff    * * C H O N
+timestep      0.0005
+fix           1 all nvt temp 300 300 0.1
+run           10000
+
+# run on 2 GPUs
+mpirun -np 2 lmp -k on g 2 -sf kk \
+    -pk kokkos newton on neigh half -in in.lammps</code></pre>
+<p class="note">Build LAMMPS with CMake from the <code>kokkos-cuda</code> preset plus <code>PKG_ML-IAP</code>, <code>PKG_ML-SNAP</code>, <code>PKG_PYTHON</code> and <code>MLIAP_ENABLE_PYTHON</code>. mace-torch 0.3.17 still defaults to the older TorchScript format, so pass <code>--format=mliap</code>.</p></div>
+<div><h4>LAMMPS + Allegro on many GPUs</h4>
+<pre><code># compile for the machine and GPU that will run it
+nequip-compile model.ckpt model.nequip.pt2 \
+  --device cuda --mode aotinductor --target pair_allegro
+
+# in.lammps
+units        metal
+atom_style   atomic
+newton       on
+pair_style   allegro
+pair_coeff   * * model.nequip.pt2 Si O
+
+# 2 nodes x 4 GPUs
+mpirun -np 8 lmp -sf kk -k on g 4 \
+    -pk kokkos newton on neigh half -in in.lammps</code></pre>
+<p class="note">First patch LAMMPS (10 Sep 2025 or later) with <code>pair_nequip_allegro</code>'s <code>patch_lammps.sh</code>. <code>pair_style nequip</code> runs on one rank with <code>newton off</code>; for NequIP on several ranks, export with <code>nequip-prepare-lmp-mliap</code> and use ML-IAP.</p></div>
+<div><h4>LAMMPS + DeePMD with a model-deviation monitor</h4>
+<pre><code># freeze each committee member (PyTorch backend)
+dp --pt freeze -o graph_0.pth
+
+# in.lammps
+units        metal
+pair_style   deepmd graph_0.pth graph_1.pth graph_2.pth &amp;
+             graph_3.pth out_file model_devi.out out_freq 10
+pair_coeff   * * O H</code></pre>
+<p class="note">The first model drives the MD; the spread of all four is written every 10 steps (the <code>max_devi_f</code> column) for DP-GEN-style active learning (Day 8). Every element must have the same index in every model's type map. <code>dp --pt compress</code> speeds up inference.</p></div>
+<div><h4>LAMMPS + ACE with an extrapolation stop</h4>
+<pre><code># .yace for production runs, .asi for extrapolation grades
+pace_yaml2yace potential.yaml
+pace_activeset -d fitting_data_info.pckl.gzip potential.yaml
+
+# in.lammps
+units        metal
+pair_style   pace/extrapolation
+pair_coeff   * * potential.yaml potential.asi Cu
+fix          pace_gamma all pair 10 pace/extrapolation gamma 1
+compute      max_gamma all reduce max f_pace_gamma
+variable     max_gamma equal c_max_gamma
+fix          stop all halt 10 v_max_gamma > 25</code></pre>
+<p class="note">The extrapolation grade γ flags configurations outside the training set (D-optimality, Day 8): send frames with γ above about 5 to DFT, and stop the run if it exceeds 25. Production runs use <code>pair_style pace</code> with the .yace file.</p></div>
+<div><h4>OpenMM: a ligand in ML, the rest in MM</h4>
+<pre><code>from openmm.app import ForceField, PDBFile
+from openmmml import MLPotential
+
+pdb = PDBFile('complex.pdb')
+ff = ForceField('amber14-all.xml', 'amber14/tip3pfb.xml')
+mm_system = ff.createSystem(pdb.topology)
+ligand = [a.index for a in pdb.topology.atoms()
+          if a.residue.name == 'LIG']
+
+potential = MLPotential('mace-off23-small')
+system = potential.createMixedSystem(pdb.topology, mm_system, ligand)</code></pre>
+<p class="note"><code>potential.createSystem(topology)</code> gives a pure ML system instead. The wrappers convert to OpenMM's nm and kJ/mol. With <code>interpolate=True</code>, the parameter <code>lambda_interpolate</code> switches smoothly between MM (0) and ML/MM (1), which is what end-state corrections need (Day 19).</p></div>
+<div><h4>GROMACS 2025 and later: the NNPot interface</h4>
+<pre><code>; in the .mdp file
+nnpot-active          = true
+nnpot-modelfile       = ani2x.pt
+nnpot-input-group     = System
+nnpot-model-input1    = atom-positions
+nnpot-model-input2    = atom-numbers
+nnpot-model-input3    = box
+nnpot-model-input4    = pbc</code></pre>
+<p class="note">The model must be TorchScript and convert units itself: the manual's ANI-2x wrapper multiplies positions by 10 (nm to Å) and energies by 2625.5 (Hartree to kJ/mol). Set <code>nnpot-input-group</code> to an index group to treat only part of the system with the NNP. Link GROMACS against the same LibTorch version used to export the model.</p></div>
+<div><h4>CP2K: NequIP or Allegro</h4>
+<pre><code>&amp;FORCE_EVAL
+  METHOD FIST
+  &amp;MM
+    &amp;FORCEFIELD
+      &amp;NONBONDED
+        &amp;NEQUIP
+          MODEL_TYPE ALLEGRO
+          ATOMS H O
+          POT_FILE_NAME water.nequip.pth
+          UNIT_ENERGY eV
+          UNIT_FORCES eV*angstrom^-1
+          UNIT_LENGTH angstrom
+        &amp;END NEQUIP
+      &amp;END NONBONDED
+    &amp;END FORCEFIELD
+    ...</code></pre>
+<p class="note">CP2K 2026.2 has one <code>&amp;NEQUIP</code> section with <code>MODEL_TYPE NEQUIP</code> or <code>ALLEGRO</code>, plus <code>&amp;DEEPMD</code> and <code>&amp;ACE</code>; <code>&amp;MACE</code> is in development versions only. Every MPI rank evaluates the whole system.</p></div>
+<div><h4>i-PI path integrals with an ASE client</h4>
+<pre><code>&lt;!-- input.xml, excerpt --&gt;
+&lt;ffsocket mode="unix" name="mlip"&gt; &lt;address&gt; mlip &lt;/address&gt; &lt;/ffsocket&gt;
+&lt;system&gt;
+  &lt;initialize nbeads="16"&gt; &lt;file mode="xyz"&gt; water.xyz &lt;/file&gt; &lt;/initialize&gt;
+  &lt;forces&gt; &lt;force forcefield="mlip"/&gt; &lt;/forces&gt;
+  &lt;motion mode="dynamics"&gt; &lt;dynamics mode="nvt"&gt;
+    &lt;thermostat mode="pile_g"&gt; &lt;tau units="femtosecond"&gt; 100 &lt;/tau&gt; &lt;/thermostat&gt;
+    &lt;timestep units="femtosecond"&gt; 0.5 &lt;/timestep&gt;
+  &lt;/dynamics&gt; &lt;/motion&gt;
+  &lt;ensemble&gt; &lt;temperature units="kelvin"&gt; 300 &lt;/temperature&gt; &lt;/ensemble&gt;
+&lt;/system&gt;</code></pre>
+<pre><code># client.py: any ASE calculator serves the beads
+from ase.io import read
+from ase.calculators.socketio import SocketClient
+atoms = read('water.xyz')
+atoms.calc = my_mlip_calculator
+SocketClient(unixsocket='mlip').run(atoms)</code></pre>
+<p class="note">Start <code>i-pi input.xml</code>, then one or more clients. i-PI's own driver (<code>i-pi-py_driver</code>) has built-in MACE, PET, SO3LR and metatomic clients, and LAMMPS can serve i-PI through <code>fix ipi</code>.</p></div>
+<div><h4>TorchSim: many systems at once on one GPU</h4>
+<pre><code>import torch_sim as ts
+from mace.calculators import mace_mp
+from torch_sim.models.mace import MaceModel
+
+mace = mace_mp(model="small", return_raw_model=True)
+model = MaceModel(model=mace, device="cuda")
+final_state = ts.integrate(system=many_cu_atoms, model=model, n_steps=50,
+                           timestep=0.002, temperature=1000,
+                           integrator=ts.Integrator.nvt_langevin)</code></pre>
+<p class="note">TorchSim works in metal units with the time step in ps, so 0.002 is 2 fs. <code>many_cu_atoms</code> is a list of ASE <code>Atoms</code> that run as one batch.</p></div>
+</div>
+<div class="sect">
+<div><h4>Read: engines and deployment</h4>
+<!--REFS
+10.1038/s41467-023-36329-y | Musaelian et al., "Learning local equivariant representations for large-scale atomistic dynamics", <i>Nat. Commun.</i> 14, 579 (2023) | Allegro: strictly local, built to scale across GPUs
+10.1145/3581784.3627041 | Kozinsky et al., "Scaling the leading accuracy of deep equivariant models to biomolecular simulations of realistic size", <i>Proc. SC '23</i>, 1–12 (2023) | Allegro on thousands of GPUs
+10.1021/acs.jctc.4c00190 | Park et al., "Scalable parallel algorithm for graph neural network interatomic potentials in molecular dynamics simulations", <i>J. Chem. Theory Comput.</i> 20, 4857 (2024) | per-layer ghost exchange for message passing (SevenNet)
+10.1039/d5dd00423c | Tan et al., "High-performance training and inference for deep equivariant interatomic potentials", <i>Digital Discovery</i> 5, 1558 (2026) | the NequIP framework's compilation for production
+10.1021/acs.jctc.5c00340 | Zeng et al., "DeePMD-kit v3: a multiple-backend framework for machine learning potentials", <i>J. Chem. Theory Comput.</i> 21, 4375 (2025) | DeePMD-kit backends and deployment
+10.1038/s41524-021-00559-9 | Lysogorskiy et al., "Performant implementation of the atomic cluster expansion (PACE) and application to copper and silicon", <i>npj Comput. Mater.</i> 7, 97 (2021) | ACE in LAMMPS
+10.1021/acs.jctc.6c00808 | Müllender, Hess &amp; Lindahl, "Enabling biomolecular simulations with neural network potentials in GROMACS", <i>J. Chem. Theory Comput.</i> 22, 9134 (2026) | the GROMACS NNPot interface
+10.1063/5.0007045 | Kühne et al., "CP2K: an electronic structure and molecular dynamics software package", <i>J. Chem. Phys.</i> 152, 194103 (2020) | CP2K
+10.1088/3050-287X/ae1799 | Cohen et al., "TorchSim: an efficient atomistic simulation engine in PyTorch", <i>AI for Science</i> 1, 025003 (2025) | batched GPU MD
+arXiv:2412.11569 | Bigi, Langer &amp; Ceriotti, "The dark side of the forces: assessing non-conservative force models for atomistic machine learning", arXiv (2024) | why direct-force models fail NVE
+arXiv:2210.07237 | Fu et al., "Forces are not enough: benchmark and critical evaluation for machine learning force fields with molecular simulations", TMLR (2023) | low force errors do not guarantee stable MD
+-->
+</div>
+<div><h4>Before you build</h4><ul class="chk"><li>Which engine already runs the rest of your workflow?</li><li>Is your model strictly local or message passing, and how many GPUs will you use?</li><li>Which units and element order did you train with?</li><li>Which LAMMPS, PyTorch and CUDA versions does the export tool expect?</li></ul></div>
+</div>
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1088/1361-648X/aa680e | Larsen et al., "The atomic simulation environment — a Python library for working with atoms", <i>J. Phys.: Condens. Matter</i> 29, 273002 (2017) | ASE
+10.1016/j.cpc.2021.108171 | Thompson et al., "LAMMPS — a flexible simulation tool for particle-based materials modeling", <i>Comput. Phys. Commun.</i> 271, 108171 (2022) | LAMMPS
+10.1021/acs.jpcb.3c06662 | Eastman et al., "OpenMM 8: molecular dynamics simulation with machine learning potentials", <i>J. Phys. Chem. B</i> 128, 109 (2024) | OpenMM-ML and NNP/MM
+10.1063/1.2408420 | Bussi, Donadio &amp; Parrinello, "Canonical sampling through velocity rescaling", <i>J. Chem. Phys.</i> 126, 014101 (2007) | the CSVR thermostat
+10.1073/pnas.1602375113 | Morawietz et al., "How van der Waals interactions determine the unique properties of water", <i>PNAS</i> 113, 8368 (2016) | functional and dispersion choices decide water's density maximum
+10.1063/1.4790861 | Skinner et al., "Benchmark oxygen-oxygen pair-distribution function of ambient water from X-ray diffraction measurements", <i>J. Chem. Phys.</i> 138, 074506 (2013) | the experimental RDF
+-->
+</div>
+<div><h4>Lab: liquid water</h4>
+<ol class="lab"><li>Build 64 water molecules at 0.997 g/cm³ (box 12.43 Å); relax briefly.</li><li>Run 10 ps NVT (Bussi, 300 K, 0.5 fs) with a foundation model, then 20 ps NVE; plot temperature and total energy.</li><li>Compute g<sub>OO</sub>(r) and compare with experiment; repeat with MACE-OFF or a water-specific model.</li><li>Record atom-steps per second on CPU and GPU.</li><li>Export the same model to LAMMPS (or OpenMM), evaluate one frame of your water box in both Python and the engine, and compare energies and forces after unit conversion.</li><li>Rerun the box in the engine on 1 and 2 GPUs (or MPI ranks); confirm the forces agree and record the speed-up.</li></ol>
+<pre><code>from ase.md.bussi import Bussi
+from ase import units
+dyn = Bussi(atoms, 0.5*units.fs, temperature_K=300, taut=100*units.fs)
+dyn.run(20000)   # 10 ps</code></pre></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>11.1</b> The O–H stretch is at about 3,700 cm⁻¹. What is its period, and what time step does the one-tenth rule give?</summary><div class="sol"><p>ν = c × 3,700 cm⁻¹ = 3×10¹⁰ cm/s × 3,700 = 1.11×10¹⁴ s⁻¹, period 9.0 fs. One-tenth is 0.9 fs; 0.5 fs leaves a safety margin, especially at high temperature.</p></div></details>
+<details class="pb"><summary><b>11.2</b> Your model runs at 2 μs per atom per step on a GPU. How long does 1 ns of a 20,000-atom system take at 1 fs per step?</summary><div class="sol"><p>10⁶ steps × 20,000 atoms × 2×10⁻⁶ s = 4×10⁴ s ≈ 11 h. At 0.5 fs it doubles to about 22 h.</p></div></details>
+<details class="pb"><summary><b>11.3</b> Ten blocks of a 1 ns run give mean densities with standard deviation 0.006 g/cm³. Report the density uncertainty, and say when this estimate is too optimistic.</summary><div class="sol"><p>Standard error = 0.006/√10 = 0.0019 g/cm³. It is too optimistic if blocks (100 ps each) are shorter than the correlation time, because then block means are correlated. Check that the estimate stops changing as blocks get longer.</p></div></details>
+<details class="pb"><summary><b>11.4</b> A MACE model predicts energies in eV and forces in eV/Å. What factors convert them to OpenMM's kJ/mol and kJ/mol/nm? What happens if a wrapper forgets to convert positions from nm to Å?</summary><div class="sol"><p>1 eV = 96.485 kJ/mol, so energies are multiplied by 96.485. Forces are energy per length: 1 eV/Å = 96.485 kJ/mol per 0.1 nm = 964.85 kJ/mol/nm.</p><p>If positions in nm are passed as if they were Å, every distance looks ten times shorter. The model sees atoms crushed together, predicts huge repulsive forces, and the simulation blows up in the first steps. A single-point comparison with the Python model catches this at once.</p></div></details>
+<details class="pb"><summary><b>11.5</b> A 2-layer MACE model with r<sub>c</sub> = 6 Å runs on GPUs that each own a cubic domain 30 Å on a side. Compare the ghost region with a 12 Å halo (no per-layer exchange) and a 6 Å halo (with exchange), as a multiple of the owned volume. What does Allegro need?</summary><div class="sol"><p>With a halo h, the domain plus ghosts is (30 + 2h)³.</p><p>h = 12 Å: 54³ = 157,464 Å³, against 27,000 Å³ owned, so the ghosts are (157,464 − 27,000)/27,000 = 4.8 times the owned volume.</p><p>h = 6 Å: 42³ = 74,088 Å³, so the ghosts are 1.7 times the owned volume.</p><p>Per-layer exchange cuts the ghost atoms almost threefold, at the price of one communication step per layer. Allegro is strictly local, so it needs only the 6 Å halo however many layers it has.</p></div></details>
+<details class="pb"><summary><b>11.6</b> Your LAMMPS data file has type 1 = O and type 2 = H, but the input says <code>pair_coeff * * H O</code>. What happens, and how do you catch it before production?</summary><div class="sol"><p>The model treats every oxygen as hydrogen and every hydrogen as oxygen, while LAMMPS still uses the masses from the data file. The energy is badly wrong and the dynamics become unstable almost at once, or drift into nonsense.</p><p>Catch it with the single-point check: run <code>run 0</code> on a frame you have also evaluated in Python. The energies will differ by electronvolts, not by rounding error. Then fix the order to <code>pair_coeff * * O H</code>.</p></div></details>
+
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>Why should transport properties not be computed with strong Langevin friction?</li><li>Why fix the density in NPT before production in NVT or NVE?</li><li>Which engine would you use for a 10⁶-atom metal, and which for a solvated protein?</li><li>Why does a message-passing model need per-layer ghost exchange or a wider halo, and Allegro not?</li><li>What is the first check after exporting a model to an MD engine?</li><li>What does block averaging protect against?</li></ul></div>
+</div>
+</div></article>
+
+<article class="day" id="d12"><div class="mwrap">
+<div class="dh"><span class="dn">12</span><h3>Transport: diffusion, conductivity, viscosity and heat</h3><span class="meta">Week 3 · about 4 h</span><p class="sum">Transport coefficients are where MLIPs shine, because they need long trajectories that DFT cannot reach. They are also where the most common mistakes are made.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Compute diffusion coefficients from mean-squared displacements and correct them for box size.</li><li>Compute ionic conductivity and explain the Haven ratio.</li><li>Outline Green–Kubo routes to viscosity and thermal conductivity.</li><li>Fit Arrhenius plots, and know when extrapolation lies.</li></ul></div>
+<div class="eqb">D = lim<sub>t→∞</sub> ⟨|r(t) − r(0)|²⟩ / 6t,&nbsp;&nbsp; σ<sub>NE</sub> = n q² D / (k<sub>B</sub>T),&nbsp;&nbsp; H<sub>R</sub> = D<sup>*</sup> / D<sub>σ</sub></div>
+<p>The mean-squared displacement grows as t² at short times and as 6Dt once motion is diffusive (Figure 12.1). Fit only the linear part, average over atoms and time origins, and check that the log–log slope is 1.</p>
+<h4>Finite-size effects</h4><p>In a periodic liquid, hydrodynamic interactions with images slow diffusion. The Yeh–Hummer correction adds 2.837297 k<sub>B</sub>T/(6πηL) for a cubic box of side L.</p>
+<h4>Conductivity is not tracer diffusion</h4><p>The Nernst–Einstein estimate ignores correlated motion between ions. The true conductivity comes from the displacement of the total charge, which needs much more sampling. Haven ratios of 0.3–0.9 have been computed in superionic conductors with MLIP-MD (Qi 2021).</p>
+<h4>Viscosity and thermal conductivity</h4><p>Green–Kubo integrates the stress (viscosity) or heat-flux (thermal conductivity) autocorrelation function. Both need long runs and careful definitions. For crystals, the Boltzmann transport equation with MLIP force constants is usually more efficient (Day 14).</p>
+<h4>Arrhenius plots</h4><p>Fitting log D against 1/T gives an activation energy, but transport often changes mechanism below the temperatures simulated. LGPS changes near 400 K, Li₃YCl₆ near 420–450 K and amorphous LiF below 500 K. Extrapolating from above 600 K misjudged LiF diffusivity at room temperature by about two orders of magnitude (Hu 2023). With MLIPs you can simulate closer to room temperature, so do.</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="msd" style="--fh:300px"><svg role="img" aria-label="Left: mean-squared displacement against time on log-log axes, slope 2 at short times and slope 1 at long times. Right: Arrhenius plot of log diffusion coefficient against 1000 over T with five simulated points and a fitted line extrapolated to 300 kelvin"></svg></div><figcaption><b>Figure 12.1</b> Left: the two regimes of the MSD (schematic). Right: synthetic Arrhenius data generated from E<sub>a</sub> = 0.35 eV with ±3% noise, used in Problem 12.3. The open circle is the 300 K extrapolation, the step real studies warn against.</figcaption></figure></div></div>
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1021/jp0477147 | Yeh &amp; Hummer, "System-size dependence of diffusion coefficients and viscosities from molecular dynamics simulations with periodic boundary conditions", <i>J. Phys. Chem. B</i> 108, 15873 (2004) | the finite-size correction
+10.1103/PhysRevMaterials.1.025402 | Marcolongo &amp; Marzari, "Ionic correlations and failure of Nernst-Einstein relation in solid-state electrolytes", <i>Phys. Rev. Mater.</i> 1, 025402 (2017) | why conductivity ≠ tracer diffusion
+10.1016/j.mtphys.2021.100463 | Qi et al., "Bridging the gap between simulated and experimental ionic conductivities in lithium superionic conductors", <i>Mater. Today Phys.</i> 21, 100463 (2021) | MLIP conductivities, Haven ratios and Arrhenius kinks
+10.1021/jacs.2c11521 | Hu et al., "Impact of the local environment on Li ion transport in inorganic components of solid electrolyte interphases", <i>J. Am. Chem. Soc.</i> 145, 1327 (2023) | the danger of high-T extrapolation
+10.1039/b005319h | Holz, Heil &amp; Sacco, <i>Phys. Chem. Chem. Phys.</i> 2, 4740 (2000) | reference self-diffusion of water
+-->
+</div>
+<div><h4>Lab: diffusion in a liquid and a solid</h4>
+<ol class="lab"><li>From your Day 11 water trajectory, compute the O MSD, fit D in the linear regime, and apply the Yeh–Hummer correction.</li><li>Run Li diffusion in a solid electrolyte (for example Li₃PS₄ or Li₆PS₅Cl from the Materials Project) at 600, 700, 800 and 900 K for at least 200 ps each.</li><li>Fit E<sub>a</sub>; then run 300–400 K long enough to see hops and check the extrapolation.</li><li>Compute both tracer and collective (charge) diffusion and the Haven ratio.</li></ol>
+<pre><code>import numpy as np
+# pos: (n_frames, n_atoms, 3) unwrapped, dt_ps between frames
+lag = np.arange(1, len(pos)//2)
+msd = [np.mean(np.sum((pos[l:] - pos[:-l])**2, axis=-1)) for l in lag]
+D = np.polyfit(lag[len(lag)//4:]*dt_ps, msd[len(lag)//4:], 1)[0] / 6  # Å²/ps</code></pre></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>12.1</b> The linear part of a water O MSD has slope 1.20 Å²/ps in a 12.43 Å box at 300 K. Compute D, then apply the Yeh–Hummer correction with η = 0.89 mPa·s. Compare with experiment (2.30×10⁻⁹ m²/s).</summary><div class="sol"><p>D<sub>PBC</sub> = 1.20/6 = 0.200 Å²/ps = 2.00×10⁻⁹ m²/s. Correction: 2.837297 × (1.381×10⁻²³ × 300) / (6π × 0.89×10⁻³ × 12.43×10⁻¹⁰) = 1.175×10⁻²⁰ / 2.085×10⁻¹¹ = 5.6×10⁻¹⁰ m²/s. D<sub>∞</sub> = 2.56×10⁻⁹ m²/s, 11% above experiment. The correction is 28% of the raw value in a box this small, so never skip it.</p></div></details>
+<details class="pb"><summary><b>12.2</b> A superionic conductor has n = 2.0×10²² Li⁺/cm³ and a Li tracer D = 2.0×10⁻⁸ cm²/s at 300 K. Compute the Nernst–Einstein conductivity in mS/cm. If the Haven ratio is 0.5, what is the conductivity?</summary><div class="sol"><p>σ = n e² D / (k<sub>B</sub>T) = (2.0×10²⁸ m⁻³)(1.602×10⁻¹⁹ C)²(2.0×10⁻¹² m²/s) / (1.381×10⁻²³ × 300 J) = 1.026×10⁻²¹ / 4.14×10⁻²¹ = 0.248 S/m = 2.48 mS/cm. With H<sub>R</sub> = D*/D<sub>σ</sub> = 0.5, D<sub>σ</sub> = 2D*, so σ = 4.96 mS/cm: correlated hops double the conductivity.</p></div></details>
+<details class="pb"><summary><b>12.3</b> Simulated Li diffusion gives D = 1.72×10⁻⁵ cm²/s at 1,000 K and 1.15×10⁻⁶ cm²/s at 600 K. Find E<sub>a</sub> and extrapolate to 300 K. Why might the real value be very different?</summary><div class="sol"><p>E<sub>a</sub> = k<sub>B</sub> ln(D₁/D₂)/(1/T₂ − 1/T₁) = 8.617×10⁻⁵ × ln(14.96) / (1/600 − 1/1000) = 8.617×10⁻⁵ × 2.705 / 6.667×10⁻⁴ = 0.35 eV. Then D(300 K) = 1.72×10⁻⁵ × exp[−(0.35/8.617×10⁻⁵)(1/300 − 1/1000)] = 1.72×10⁻⁵ × exp(−9.48) ≈ 1.3×10⁻⁹ cm²/s. Below the simulated range, a sublattice ordering or a change in mechanism can raise E<sub>a</sub>, as in LGPS and Li₃YCl₆, so the true value can be orders of magnitude lower. Simulate closer to 300 K.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>Why must positions be unwrapped before computing the MSD?</li><li>What does a Haven ratio below 1 tell you about ion motion?</li><li>Why is collective diffusion noisier than tracer diffusion?</li><li>How long must a run be to see 100 hops if D = 10⁻⁹ cm²/s and the hop length is 3 Å?</li></ul></div>
+</div>
+</div></article>
+
+<article class="day" id="d13"><div class="mwrap">
+<div class="dh"><span class="dn">13</span><h3>Free energies and rare events</h3><span class="meta">Week 3 · about 4 h</span><p class="sum">Barriers and equilibria at finite temperature are free-energy differences. MLIPs make the sampling affordable; enhanced-sampling methods make rare events happen in simulation time.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Find minimum-energy paths with NEB and estimate rates with harmonic transition-state theory.</li><li>Explain umbrella sampling, metadynamics and thermodynamic integration.</li><li>Choose collective variables and run PLUMED with an MLIP.</li><li>Monitor uncertainty during biased simulations.</li></ul></div>
+<h4>From 0 K paths to free energies</h4><p>Climbing-image NEB finds the minimum-energy path and its saddle point. Harmonic transition-state theory then gives k = ν exp(−ΔE<sup>‡</sup>/k<sub>B</sub>T) with ν ≈ 10¹²–10¹³ s⁻¹. At finite temperature, entropy, anharmonicity, solvent and competing paths change the barrier: the free-energy profile along a collective variable (CV) is what controls rates (Figure 13.1).</p>
+<h4>Enhanced sampling</h4><ul><li><b>Umbrella sampling:</b> harmonic restraints in windows along the CV, combined by WHAM or MBAR.</li><li><b>Metadynamics:</b> repulsive Gaussians deposited along the CV fill free-energy wells; the well-tempered variant converges smoothly.</li><li><b>Thermodynamic integration and free-energy perturbation:</b> alchemical paths for solvation, binding, and solid free energies.</li></ul>
+<p>MLIP studies of ammonia synthesis and cracking on Fe show that at operando temperatures the "active site" fluctuates and reactions pass through ensembles of transition states, which a single NEB misses (Bonati 2023; Perego 2024).</p>
+<div class="warn">Biased simulations push the system into rare configurations, exactly where the MLIP may be extrapolating. Monitor committee uncertainty along the bias and add those frames by active learning.</div>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="freeE" style="--fh:290px"><svg role="img" aria-label="Schematic energy along a reaction coordinate: a tall dashed NEB barrier at 0 kelvin and a lower solid free-energy profile at temperature, with small Gaussian metadynamics hills filling the initial well"></svg></div><figcaption><b>Figure 13.1</b> A 0 K NEB barrier versus the free-energy profile at temperature (schematic), with metadynamics Gaussians filling the reactant well.</figcaption></figure></div></div>
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1063/1.1329672 | Henkelman, Uberuaga &amp; Jónsson, "A climbing image nudged elastic band method for finding saddle points and minimum energy paths", <i>J. Chem. Phys.</i> 113, 9901 (2000) | CI-NEB
+10.1073/pnas.202427399 | Laio &amp; Parrinello, "Escaping free-energy minima", <i>PNAS</i> 99, 12562 (2002) | metadynamics
+10.1103/PhysRevLett.100.020603 | Barducci, Bussi &amp; Parrinello, "Well-tempered metadynamics", <i>Phys. Rev. Lett.</i> 100, 020603 (2008) | the convergent variant
+10.1016/j.cpc.2013.09.018 | Tribello et al., "PLUMED 2: new feathers for an old bird", <i>Comput. Phys. Commun.</i> 185, 604 (2014) | the enhanced-sampling plugin
+10.1073/pnas.2313023120 | Bonati et al., <i>PNAS</i> 120, e2313023120 (2023) | dynamic active sites for N₂ on Fe(111) with MLIP-MD
+10.1039/d2sc06696c | Yang et al., <i>Chem. Sci.</i> 14, 3913 (2023) | metadynamics of oxygen reduction at Au(100)/water with an MLIP
+-->
+</div>
+<div><h4>Lab: barrier at 0 K and at temperature</h4>
+<ol class="lab"><li>Run CI-NEB for one elementary step in your system (a vacancy hop, an adsorbate hop or a bond scission) with your Day 8 model; check against one DFT NEB.</li><li>Choose a CV (a distance, coordination number or path CV) and run well-tempered metadynamics with PLUMED at your target temperature.</li><li>Compare ΔG<sup>‡</sup> with ΔE<sup>‡</sup>; plot committee uncertainty along the CV.</li></ol></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>13.1</b> An unbiased run spends 92% of its time in state A and 8% in state B at 500 K. What is ΔG<sub>A→B</sub>?</summary><div class="sol"><p>ΔG = −k<sub>B</sub>T ln(p<sub>B</sub>/p<sub>A</sub>) = −0.04309 eV × ln(0.08/0.92) = −0.04309 × (−2.442) = +0.105 eV. B is about 0.1 eV higher in free energy.</p></div></details>
+<details class="pb"><summary><b>13.2</b> A hop has ΔE<sup>‡</sup> = 0.45 eV and ν = 10¹³ s⁻¹. Compute the rate at 300 K and the mean waiting time. How many hops would 1 ns of MD show?</summary><div class="sol"><p>k = 10¹³ × exp(−0.45/0.02585) = 10¹³ × 2.7×10⁻⁸ = 2.7×10⁵ s⁻¹, waiting time 3.7 μs. In 1 ns you expect about 3×10⁻⁴ hops, essentially none, so you need enhanced sampling or higher temperature.</p></div></details>
+<details class="pb"><summary><b>13.3</b> Two MLIPs give barriers of 0.62 and 0.70 eV for the same step at 500 K. By what factor do their predicted rates differ?</summary><div class="sol"><p>exp(0.08/0.04309) = exp(1.86) = 6.4. An 80 meV disagreement is a factor of 6 in rate at 500 K and 22 at 300 K, so barrier accuracy of 0.05 eV or better matters for kinetics.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>When does the free-energy barrier differ most from the NEB barrier?</li><li>What makes a good collective variable?</li><li>Why does metadynamics need uncertainty monitoring with MLIPs?</li><li>How would you get the prefactor ν without assuming 10¹³ s⁻¹?</li></ul></div>
+</div>
+</div></article>
+
+<article class="day" id="d14"><div class="mwrap">
+<div class="dh"><span class="dn">14</span><h3>Thermodynamic and mechanical properties</h3><span class="meta">Week 3 · about 4 h</span><p class="sum">Equations of state, elastic constants, phonons, thermal expansion, thermal conductivity, melting points and phase diagrams: the properties that make a potential useful to materials science.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Compute elastic constants and bulk moduli by finite strain.</li><li>Compute phonon dispersions with finite displacements and judge their quality.</li><li>Outline the quasi-harmonic approximation and anharmonic methods.</li><li>Choose between Boltzmann transport and Green–Kubo for thermal conductivity.</li><li>Describe how melting points and phase boundaries are computed.</li></ul></div>
+<p>Second derivatives of the PES (elastic constants, phonons) are the strictest test of a potential: a model can get energies right and curvatures wrong. Figure 14.1 shows the Si phonon dispersion from MACE-MP-0 computed for this course. Its shape is right, but every optical branch is about 28% too low. That is the systematic softening of Day 7, and it would propagate into heat capacity, thermal expansion and thermal conductivity.</p>
+<h4>Methods</h4><ul><li><b>Elastic constants:</b> apply ±0.5–1% strains, fit stress–strain; B = (C₁₁ + 2C₁₂)/3 for cubic crystals.</li><li><b>Phonons:</b> finite displacements (0.01 Å) in a supercell with phonopy; check acoustic sum rules and convergence with supercell size.</li><li><b>Thermal expansion:</b> the quasi-harmonic approximation minimises F(V, T) = E(V) + F<sub>vib</sub>(V, T); for strongly anharmonic systems, use MD-based methods.</li><li><b>Thermal conductivity:</b> phono3py or ShengBTE with MLIP third-order force constants, or Green–Kubo MD for glasses and liquids. κSRME benchmarks show fine-tuning brings errors close to DFT (Póta 2026).</li><li><b>Melting and phase diagrams:</b> solid–liquid coexistence in large cells, or free-energy routes (thermodynamic integration and interface pinning). MLIPs predicted water's melting point within 6 K, with nuclear quantum effects (Cheng 2019), and mapped water's phase diagram (Zhang 2021).</li></ul>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="siph" style="--fh:320px"><svg role="img" aria-label="Computed phonon dispersion of silicon with MACE-MP-0 along gamma, X, W, K, gamma, L; acoustic branches from zero and optical branches near 11 terahertz at gamma, below the experimental 15.6 terahertz marker"></svg></div><figcaption><b>Figure 14.1</b> Computed for this course: Si phonon dispersion from MACE-MP-0 (ASE finite displacements, 5×5×5 supercell, relaxed a = <!--SIA--> Å). Experiment at Γ: 15.6 THz (520.2 cm⁻¹).</figcaption></figure>
+<div class="scroll" style="margin-top:14px"><table class="t"><thead><tr><th>Si, computed</th><th class="n">MACE-MP-0</th><th class="n">Experiment</th></tr></thead><tbody><tr><td>Lattice constant (Å)</td><td class="n"><!--SIA--></td><td class="n">5.431</td></tr><tr><td>Γ optical (THz)</td><td class="n"><!--SIG--></td><td class="n">15.6</td></tr><tr><td>Bulk modulus (GPa)</td><td class="n">74.5</td><td class="n">97.8</td></tr></tbody></table></div></div></div>
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1016/j.scriptamat.2015.07.021 | Togo &amp; Tanaka, "First principles phonon calculations in materials science", <i>Scr. Mater.</i> 108, 1 (2015) | phonopy
+10.1038/s41524-025-01650-1 | Loew et al., <i>npj Comput. Mater.</i> 11, 178 (2025) | phonons from universal MLIPs
+10.1016/j.cpc.2020.107583 | Mortazavi et al., "Accelerating first-principles estimation of thermal conductivity by machine-learning interatomic potentials: a MTP/ShengBTE solution", <i>Comput. Phys. Commun.</i> 258, 107583 (2021) | κ from MLIP force constants
+10.1103/PhysRevX.8.041048 | Bartók et al., "Machine learning a general-purpose interatomic potential for silicon", <i>Phys. Rev. X</i> 8, 041048 (2018) | GAP-18: phases, defects, fracture
+10.1073/pnas.1815117116 | Cheng et al., "Ab initio thermodynamics of liquid and solid water", <i>PNAS</i> 116, 1110 (2019) | free energies and melting with an MLIP
+10.1103/PhysRevLett.126.236001 | Zhang et al., "Phase diagram of a deep potential water model", <i>Phys. Rev. Lett.</i> 126, 236001 (2021) | a full phase diagram
+-->
+</div>
+<div><h4>Lab: phonons and elastic constants</h4>
+<ol class="lab"><li>Relax Si with your chosen model; compute C₁₁, C₁₂ and C₄₄ by ±1% strains; compare with C₁₁ = 165.6, C₁₂ = 63.9, C₄₄ = 79.5 GPa (Hall 1967).</li><li>Compute the phonon dispersion with phonopy; compare Γ with 15.6 THz.</li><li>Fine-tune with 20–50 rattled Si DFT structures and repeat; how much of the softening goes away?</li><li>Optional: lattice thermal conductivity at 300 K with phono3py.</li></ol>
+<pre><code>from ase.phonons import Phonons
+ph = Phonons(si, calc, supercell=(5, 5, 5), delta=0.03)
+ph.run(); ph.read(acoustic=True)
+bs = ph.get_band_structure(si.cell.bandpath("GXWKGL", npoints=120))</code></pre></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>14.1</b> Hall's Si elastic constants are C₁₁ = 165.64 and C₁₂ = 63.94 GPa. Compute B and compare with the three universal models of Figure 7.1.</summary><div class="sol"><p>B = (165.64 + 2 × 63.94)/3 = 97.8 GPa. MACE-MP-0 (74.5) is 24% low, MACE-MPA-0 (87.2) 11% low, SevenNet-0 (93.2) 5% low.</p></div></details>
+<details class="pb"><summary><b>14.2</b> Convert Si's Raman frequency, 520.2 cm⁻¹, to THz and meV.</summary><div class="sol"><p>ν = c × 520.2 cm⁻¹ = 2.998×10¹⁰ × 520.2 = 1.560×10¹³ Hz = 15.60 THz. Energy hν = 520.2 × 0.12398 meV = 64.5 meV.</p></div></details>
+<details class="pb"><summary><b>14.3</b> You want the melting point of a metal from MLIP coexistence simulations. Outline the procedure and two sources of error.</summary><div class="sol"><p>Build a large cell, half crystal and half liquid, with the interface normal to the long axis. Run NPH or NPT at several temperatures and record whether the crystal grows or melts; the melting point lies where the interface is stationary. Errors: finite-size and too-short runs (the interface must be able to move), and the reference functional's own error in the solid–liquid free-energy difference. The liquid must also be in the training data.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>Why are second derivatives a stricter test than energies?</li><li>When does the quasi-harmonic approximation fail?</li><li>Why do phonon calculations need a converged supercell?</li><li>What does a κSRME of 0.1 versus 0.7 mean in practice?</li></ul></div>
+</div>
+</div></article>
+
+<article class="day" id="d15"><div class="mwrap">
+<div class="dh"><span class="dn">15</span><h3>Defects, surfaces, adsorption and structure search</h3><span class="meta">Week 3 · about 4 h</span><p class="sum">Most functional properties live at imperfections: vacancies, surfaces, interfaces and adsorbates. MLIPs make their energies cheap and let you search configuration space far more widely than DFT can.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Compute vacancy, surface and adsorption energies with correct reference states.</li><li>Recognise when the reference functional itself is wrong.</li><li>Run a global structure search with an MLIP.</li><li>Screen many candidates and verify the best ones with DFT.</li></ul></div>
+<div class="eqb">E<sub>v</sub> = E(N−1) − (N−1)/N · E(N),&nbsp; γ = [E<sub>slab</sub> − N E<sub>bulk</sub>] / 2A,&nbsp; E<sub>ads</sub> = E<sub>slab+X</sub> − E<sub>slab</sub> − E<sub>X</sub></div>
+<h4>Two computed examples</h4><p><b>Cu vacancy.</b> MACE-MP-0 gives E<sub>v</sub> = <!--CUVAC--> eV in a 108-atom cell. The classic experimental value is 1.28 ± 0.05 eV. A re-analysis that includes anharmonicity puts it near 1.06 eV (Glensk 2014), and PBE gives about 1.06 eV. The model reproduces its PBE parent, and the "right" experimental number is itself debated.</p>
+<p><b>CO on Cu(111).</b> Experiment finds CO on top of a Cu atom, bound by about 0.43–0.52 eV. Like the GGA functionals in its training data, MACE-MP-0 prefers the threefold hollow and binds CO about 2–3× too strongly (Figure 15.1). This is the classic "CO puzzle" (Feibelman 2001): a functional error that no amount of fitting can fix. It needs a better reference, such as RPBE, hybrid or DFT+U on the C and O p-states, or a correction.</p>
+<h4>Structure search and screening</h4><p>With an MLIP, basin hopping, genetic algorithms, random structure search (AIRSS) and Bayesian methods such as GOFEE can evaluate thousands of candidates. Neural-network-accelerated searches found cluster and surface reconstructions orders of magnitude faster than DFT-only searches (Kolsbjerg 2018; Bisbo &amp; Hammer 2020). A fine-tuned universal model found defect reconstructions in 90% of unseen cases while cutting DFT by 73% (Mosquera-Lois 2024). Always re-relax the top candidates with DFT.</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="cosites" style="--fh:330px"><svg role="img" aria-label="Bar chart of CO adsorption energy on Cu(111): MACE-MP-0 top minus 1.13, fcc minus 1.49, hcp minus 1.48 electronvolt; literature PW91 top minus 0.73, fcc minus 0.84; RPBE top minus 0.42, fcc minus 0.46; a shaded experimental band from minus 0.43 to minus 0.52 electronvolt at the top site"></svg></div><figcaption><b>Figure 15.1</b> CO on Cu(111): MACE-MP-0 values computed for this course (3×3×4 slab, 1/9 ML, bottom two layers fixed) beside PW91 and RPBE values at 1/4 ML (Gajdoš &amp; Hafner 2005) and the experimental range. More negative is stronger binding.</figcaption></figure></div></div>
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1021/jp002302t | Feibelman et al., "The CO/Pt(111) puzzle", <i>J. Phys. Chem. B</i> 105, 4018 (2001) | GGA puts CO in the wrong site
+10.1016/j.susc.2005.04.047 | Gajdoš &amp; Hafner, <i>Surf. Sci.</i> 590, 117 (2005) | CO on Cu(111) and Cu(001) with PW91 and RPBE
+10.1103/PhysRevX.4.011018 | Glensk et al., "Breakdown of the Arrhenius law in describing vacancy formation energies", <i>Phys. Rev. X</i> 4, 011018 (2014) | why the experimental vacancy energy is debated
+10.1038/s41524-024-01303-9 | Mosquera-Lois et al., "Machine-learning structural reconstructions for accelerated point defect calculations", <i>npj Comput. Mater.</i> 10, 121 (2024) | MLIP defect searches
+10.1103/PhysRevLett.124.086102 | Bisbo &amp; Hammer, "Efficient global structure optimization with a machine-learned surrogate model", <i>Phys. Rev. Lett.</i> 124, 086102 (2020) | GOFEE
+10.1088/0953-8984/23/5/053201 | Pickard &amp; Needs, "Ab initio random structure searching", <i>J. Phys.: Condens. Matter</i> 23, 053201 (2011) | AIRSS
+-->
+</div>
+<div><h4>Lab: defects and adsorbates</h4>
+<ol class="lab"><li>Compute the vacancy formation energy of a metal in 32-, 108- and 256-atom cells; check convergence.</li><li>Compute the (111) and (100) surface energies.</li><li>Place an adsorbate on all high-symmetry sites; relax; rank sites; verify the top two with DFT single points.</li><li>Run a basin-hopping or genetic-algorithm search for a 13-atom cluster on a support.</li></ol></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>15.1</b> A 108-atom Cu cell has E(N) = −393.120 eV. With one vacancy, relaxed, E(N−1) = −388.437 eV. Compute E<sub>v</sub>.</summary><div class="sol"><p>E<sub>v</sub> = −388.437 − (107/108)(−393.120) = −388.437 + 389.480 = 1.043 eV, matching this course's MACE-MP-0 result.</p></div></details>
+<details class="pb"><summary><b>15.2</b> A model gives E<sub>top</sub> = −1.13 eV and E<sub>fcc</sub> = −1.49 eV for CO on Cu(111). What fraction of CO would sit on top at 300 K if this were right? What does experiment show?</summary><div class="sol"><p>Ratio top/fcc ≈ exp(−0.36/0.02585) = 9×10⁻⁷ per site (ignoring site multiplicity and vibrational entropy), so essentially no top-site CO. Experiment finds CO mostly on top, so the model, like its GGA training data, gets the site order wrong.</p></div></details>
+<details class="pb"><summary><b>15.3</b> A slab of 48 Cu atoms with two (111) faces, each 26.4 Å², has E<sub>slab</sub> = −170.27 eV; bulk Cu in the same model is −3.640 eV/atom. Compute γ in J/m² (illustrative numbers).</summary><div class="sol"><p>γ = [−170.27 − 48 × (−3.640)] / (2 × 26.4) = (−170.27 + 174.72)/52.8 = 4.45/52.8 = 0.0843 eV/Å². With 1 eV/Å² = 16.02 J/m², γ = 1.35 J/m², in the range GGA functionals give for Cu(111). Converge it with slab thickness; for thin slabs, take bulk energies from a fit of E<sub>slab</sub> against N rather than a separate bulk cell.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>Which reference states enter adsorption and vacancy energies?</li><li>Why can a perfect fit to GGA still predict the wrong adsorption site?</li><li>How do you know a structure search has converged?</li><li><b>Week 3 deliverable:</b> one transport coefficient, one free-energy barrier and one thermodynamic property for your system, each with an error bar and a reference comparison.</li></ul></div>
+</div>
+</div></article>
+</section>

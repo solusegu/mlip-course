@@ -1,0 +1,74 @@
+{
+ "small": {
+  "total": 3847696,
+  "blocks": {
+   "node_embedding": 11392,
+   "radial_embedding": 0,
+   "interactions": 3163392,
+   "products": 670720,
+   "readouts": 2192,
+   "other": 0
+  },
+  "readout_params": [
+   [
+    "0.linear.weight",
+    [
+     128
+    ]
+   ],
+   [
+    "1.linear_1.weight",
+    [
+     2048
+    ]
+   ],
+   [
+    "1.linear_2.weight",
+    [
+     16
+    ]
+   ]
+  ],
+  "lora": {
+   "4": 21564,
+   "8": 43128
+  },
+  "num_interactions": 2
+ },
+ "medium": {
+  "total": 4688656,
+  "blocks": {
+   "node_embedding": 11392,
+   "radial_embedding": 0,
+   "interactions": 3327232,
+   "products": 1347840,
+   "readouts": 2192,
+   "other": 0
+  },
+  "readout_params": [
+   [
+    "0.linear.weight",
+    [
+     128
+    ]
+   ],
+   [
+    "1.linear_1.weight",
+    [
+     2048
+    ]
+   ],
+   [
+    "1.linear_2.weight",
+    [
+     16
+    ]
+   ]
+  ],
+  "lora": {
+   "4": 29756,
+   "8": 59512
+  },
+  "num_interactions": 2
+ }
+}

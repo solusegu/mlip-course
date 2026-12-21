@@ -1,0 +1,337 @@
+<title>Atoms to Graph</title>
+<meta name="claude:search" content="A step-by-step algorithm for converting a molecule or periodic crystal structure into the graph that a machine-learned interatomic potential (MLIP) reads: neighbor lists, periodic images, shift vectors, node and edge features, radial basis and cutoff envelope. Includes pseudocode, a Python reference implementation checked against ASE, and worked examples for a water molecule, bulk copper and CO on a Cu(111) slab. Styled like a methods section or textbook figure, in white and ultramarine.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--soft:light-dark(#55595f,#a9adbd);--line:light-dark(#dcdfe5,#2b2e40);--panel:light-dark(#f6f7f9,#151726);--blue:light-dark(#1d2bd8,#7d88ff);--bluet:light-dark(#e6e8fc,#1f2350);--org:light-dark(#c2410c,#ff9a5c);--atom:light-dark(#c3c8d1,#3f445a);--atomd:light-dark(#7d8596,#7b82a3);--code:light-dark(#f3f4f8,#12131f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(26px,3.6vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+h1{font:500 clamp(30px,4vw,46px)/1.08 Spectral,Georgia,serif;letter-spacing:-.02em;margin:0 0 12px;max-width:26ch}
+h2{font:500 clamp(24px,2.6vw,30px)/1.15 Spectral,Georgia,serif;letter-spacing:-.01em;margin:0 0 8px}
+h3{font:600 16px/1.35 Inter,sans-serif;margin:0 0 4px}
+.lede{font-size:17px;color:var(--soft);max-width:72ch;margin:0}
+.sub{color:var(--soft);max-width:72ch;margin:0 0 22px}
+.m{font-family:Spectral,Georgia,serif;font-style:italic;font-size:1.08em;white-space:nowrap}
+code,pre{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13.5px}
+code{background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:0;overflow-x:auto;line-height:1.55}
+pre .c{color:var(--soft)}
+pre .k{color:var(--blue)}
+.hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;margin-top:26px;align-items:stretch}
+.fig{position:relative;min-height:440px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+svg text.mi{font-family:Spectral,Georgia,serif;font-style:italic}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft);margin-top:10px}
+.legend i{display:inline-block;width:22px;height:0;border-top:2.5px solid var(--blue);vertical-align:middle;margin-right:6px}
+.legend i.h{width:16px;height:12px;border:2px solid var(--ink)}
+.legend i.d{border-top:2.5px dashed var(--org)}
+.legend i.c{border-top:2px dashed var(--blue);opacity:.7}
+.io{display:flex;flex-direction:column;gap:14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.box h3{color:var(--blue)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14.5px;margin:6px 0 0}
+.kv dt{font-family:Spectral,Georgia,serif;font-style:italic;font-size:16px}
+.kv dd{margin:0;color:var(--soft)}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px;counter-reset:s;margin-top:24px}
+.step{border-top:1px solid var(--line);padding-top:14px;counter-increment:s}
+.step h3::before{content:"Step " counter(s) ". ";color:var(--blue)}
+.step p{margin:0 0 8px;color:var(--soft);font-size:15px}
+.eq{font-family:Spectral,Georgia,serif;font-style:italic;font-size:17px;color:var(--ink);background:var(--panel);border-radius:8px;padding:8px 12px;margin:6px 0 8px;overflow-x:auto;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+.plot{position:relative;height:300px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.plot>svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:14px;color:var(--soft);margin:8px 0 0}
+.ex{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:32px;padding-block:26px;border-top:1px solid var(--line)}
+.ex:first-of-type{border-top:0}
+.tag{font-size:14px;font-weight:600;color:var(--blue)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:12px;margin:14px 0}
+.big div{border-left:2px solid var(--blue);padding-left:10px}
+.big b{display:block;font:500 28px/1.1 Spectral,Georgia,serif}
+.big span{font-size:13.5px;color:var(--soft)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{text-align:left;font-weight:600;border-bottom:1.5px solid var(--ink);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:6px 8px;font-variant-numeric:tabular-nums}
+td.n{white-space:nowrap}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:14px;margin-top:10px}
+.bars .t{height:14px;border-radius:3px;background:var(--blue)}
+.bars .t.z{background:transparent}
+.bars .hi{background:var(--org)}
+.rbf{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;height:170px;margin-top:10px;position:relative}
+.rbf::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--ink)}
+.rbf div{position:relative;height:100%}
+.rbf div b{position:absolute;left:12%;right:12%;background:var(--blue);border-radius:2px}
+.rbf div span{position:absolute;left:0;right:0;text-align:center;font-size:12.5px;color:var(--soft)}
+.note{font-size:14px;color:var(--soft)}
+.pit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px}
+.pit div{border-top:1px solid var(--line);padding-top:12px}
+.pit p{margin:0;color:var(--soft);font-size:15px}
+@media(max-width:900px){.hero,.two,.ex{grid-template-columns:minmax(0,1fr)}.steps,.pit{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{min-height:300px}table{font-size:13px}th,td{padding:5px 4px}pre{font-size:12.5px;padding:12px}.rbf div span{font-size:11px}}
+</style>
+
+<div class="band"><div class="wrap">
+<h1>How a structure becomes a graph an MLIP can read</h1>
+<p class="lede">Before any neural network runs, the structure is turned into a list of directed edges: every pair of atoms closer than the cutoff <span class="m">r<sub>c</sub></span>, including pairs that reach across periodic boundaries. This page gives the algorithm step by step, a reference implementation, and three worked examples whose numbers were computed with that code and checked against ASE.</p>
+<div class="hero">
+<div>
+<div class="fig" id="hero"><svg id="heroSvg" role="img" aria-label="A periodic cell tiled three by three. One atom in the central home cell has a cutoff circle; edges to neighbours inside the home cell are solid, edges to neighbours in image cells are dashed and labelled with their shift vectors."></svg></div>
+<div class="legend"><span><i class="h"></i>home cell, <span class="m">S</span> = (0, 0)</span><span><i></i>edge to a neighbour in the home cell (<span class="m">S</span> = 0)</span><span><i class="d"></i>edge to a periodic image, labelled with its shift <span class="m">S</span></span><span><i class="c"></i>cutoff <span class="m">r<sub>c</sub></span></span></div>
+</div>
+<div class="io">
+<div class="box"><h3>Input</h3><dl class="kv">
+<dt>Z</dt><dd>atomic numbers, length N</dd>
+<dt>R</dt><dd>Cartesian positions, N × 3 (Å)</dd>
+<dt>L</dt><dd>cell, 3 × 3, rows are lattice vectors <span class="m">a, b, c</span></dd>
+<dt>pbc</dt><dd>periodic flags, e.g. (T, T, F) for a slab</dd>
+<dt>r<sub>c</sub></dt><dd>cutoff radius, typically 5–6 Å</dd></dl></div>
+<div class="box"><h3>Output</h3><dl class="kv">
+<dt>edge_index</dt><dd>2 × E integer array of (sender <span class="m">i</span>, receiver <span class="m">j</span>)</dd>
+<dt>shifts</dt><dd>E × 3 integers <span class="m">S</span>: which image of <span class="m">j</span> is meant</dd>
+<dt>h<sup>0</sup></dt><dd>node features: an embedding of each <span class="m">Z<sub>i</sub></span></dd>
+<dt>e<sub>ij</sub></dt><dd>edge features, computed inside the model from <span class="m">r<sub>ij</sub> = R<sub>j</sub> − R<sub>i</sub> + S·L</span></dd></dl></div>
+<p class="note" id="heroCount">Each pair inside the cutoff gives two directed edges, i→j and j→i.</p>
+</div>
+</div>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<h2>The algorithm in eight steps</h2>
+<p class="sub">Steps 1–5 build the neighbour list once per structure, outside the network. Steps 6–7 happen inside the model, so gradients flow back to positions and the cell. Step 8 handles MD and batching.</p>
+<pre><span class="k">function</span> BUILD_GRAPH(Z, R, L, pbc, r_c):
+    <span class="c"># 1. wrap positions into the cell along periodic directions</span>
+    s ← R · L⁻¹ ;  s[:, pbc] ← s[:, pbc] mod 1 ;  R ← s · L
+    <span class="c"># 2. image cells needed per direction: plane spacing d_k = 1 / |b_k|, b = (L⁻¹)ᵀ</span>
+    n_k ← ⌈ r_c / d_k ⌉ if pbc_k else 0
+    <span class="c"># 3–4. test every pair against every image shift S</span>
+    edges ← ∅
+    <span class="k">for</span> S <span class="k">in</span> {−n₁..n₁} × {−n₂..n₂} × {−n₃..n₃}:
+        <span class="k">for</span> i, j <span class="k">in</span> 1..N:
+            r_ij ← R_j + S·L − R_i
+            <span class="k">if</span> |r_ij| &lt; r_c <span class="k">and not</span> (i = j <span class="k">and</span> S = 0):
+                edges ← edges ∪ {(i, j, S)}
+    <span class="c"># 5. store as coordinate (COO) arrays</span>
+    <span class="k">return</span> edge_index = [[i…], [j…]],  shifts = [S…]
+
+<span class="k">inside the model</span>, every forward pass:
+    <span class="c"># 6. node features</span>      h⁰_i ← Embed(Z_i)
+    <span class="c"># 7. edge features</span>      r_ij ← R[j] − R[i] + shifts · L          <span class="c"># differentiable</span>
+                          d_ij ← |r_ij| ;  r̂_ij ← r_ij / d_ij
+                          e_ij ← [ B_n(d_ij) · f_c(d_ij) ]_n=1..8 ,  Y_lm(r̂_ij)</pre>
+<div class="steps">
+<div class="step"><h3>Wrap positions into the cell</h3><p>Convert to fractional coordinates, take them modulo 1 along periodic directions, convert back. Wrapping guarantees fractional differences lie in (−1, 1), which keeps the image count in step 2 sufficient.</p><div class="eq">s = R L⁻¹,&nbsp; s<sub>k</sub> ← s<sub>k</sub> mod 1</div></div>
+<div class="step"><h3>Count the image cells to search</h3><p>Use the spacing between lattice planes, not the length of the lattice vector. For a skewed cell, such as the fcc primitive cell, the planes are closer than the vectors are long.</p><div class="eq">d<sub>k</sub> = 1 / |b<sub>k</sub>|,&nbsp; n<sub>k</sub> = ⌈ r<sub>c</sub> / d<sub>k</sub> ⌉</div></div>
+<div class="step"><h3>Search every pair in every image</h3><p>For each shift <span class="m">S</span>, compute the vector from atom <span class="m">i</span> to the image of <span class="m">j</span>. Brute force costs O(N² · images); production codes bin atoms into cells of side ≥ r<sub>c</sub> so each atom checks only adjacent bins, which is O(N).</p><div class="eq">r<sub>ij</sub> = R<sub>j</sub> + S·L − R<sub>i</sub></div></div>
+<div class="step"><h3>Keep directed edges inside the cutoff</h3><p>Keep the pair if <span class="m">|r<sub>ij</sub>| &lt; r<sub>c</sub></span>. Drop only the trivial self-pair (i = j with S = 0). An atom can neighbour its own image, and in small cells it often does. Each pair is stored twice, as i→j and j→i.</p><div class="eq">keep ⟺ |r<sub>ij</sub>| &lt; r<sub>c</sub> ∧ ¬(i = j ∧ S = 0)</div></div>
+<div class="step"><h3>Store as COO arrays</h3><p><code>edge_index</code> (2 × E) and <code>shifts</code> (E × 3) are all the network needs. Store shifts, not vectors, so that positions and cell stay differentiable for forces and stress.</p><div class="eq">edge_index ∈ ℤ<sup>2×E</sup>,&nbsp; shifts ∈ ℤ<sup>E×3</sup></div></div>
+<div class="step"><h3>Embed the elements as node features</h3><p>Each element gets a learned vector, usually via a one-hot vector times a weight matrix. Some models add charge or spin, as UMA does for its molecular task.</p><div class="eq">h<sup>0</sup><sub>i</sub> = W · onehot(Z<sub>i</sub>)</div></div>
+<div class="step"><h3>Encode each edge's length and direction</h3><p>Expand the distance in Bessel functions <span class="m">B<sub>n</sub></span>, multiplied by a polynomial envelope <span class="m">f<sub>c</sub></span> that brings value and derivatives smoothly to zero at <span class="m">r<sub>c</sub></span>. MACE and NequIP use 8 Bessel functions. Equivariant models also expand the direction <span class="m">r̂<sub>ij</sub></span> in spherical harmonics; the l = 1 part is the unit vector itself.</p><div class="eq">B<sub>n</sub>(d) = √(2/r<sub>c</sub>) · sin(nπd/r<sub>c</sub>) / d</div><div class="eq">f<sub>c</sub>(x) = 1 − ((p+1)(p+2)/2) x<sup>p</sup> + p(p+2) x<sup>p+1</sup> − (p(p+1)/2) x<sup>p+2</sup>,&nbsp; x = d/r<sub>c</sub></div></div>
+<div class="step"><h3>Rebuild during MD, and batch many graphs</h3><p>Atoms move, so the list goes stale. Build it with a buffer, using <span class="m">r<sub>c</sub> + skin</span>, and rebuild once any atom has moved more than skin/2. For training, concatenate graphs and offset each one's indices by the atoms before it. A <code>batch</code> vector maps atoms to structures for the energy sum.</p><div class="eq">rebuild when max<sub>i</sub> |ΔR<sub>i</sub>| &gt; skin / 2</div></div>
+</div>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<div class="two">
+<div><h2>Why the envelope matters</h2>
+<p class="sub">Without <span class="m">f<sub>c</sub></span>, an edge's features would jump when a neighbour crosses <span class="m">r<sub>c</sub></span>. Forces would spike and NVE MD would stop conserving energy. The plot shows the real functions for <span class="m">r<sub>c</sub></span> = 5 Å and p = 6: the envelope (orange) and the first four Bessel features after multiplying by it (blue).</p>
+<table><thead><tr><th>d (Å)</th><th>2.5</th><th>4.0</th><th>4.5</th><th>4.9</th><th>5.0</th></tr></thead><tbody><tr><td><span class="m">f<sub>c</sub></span></td><td class="n">0.856</td><td class="n">0.203</td><td class="n">0.038</td><td class="n">0.0004</td><td class="n">0</td></tr></tbody></table>
+</div>
+<div><div class="plot" id="plot"><svg id="plotSvg" role="img" aria-label="Line chart of the polynomial cutoff envelope falling smoothly from 1 to 0 between 0 and 5 angstroms, and four enveloped Bessel radial basis functions that all reach zero at the cutoff. A marker at 1.85 angstroms shows the C to Cu bond."></svg></div>
+<p class="cap">The dashed line at 1.85 Å marks the C–Cu edge used in Example 3.</p></div>
+</div>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<h2>Three worked examples</h2>
+<p class="sub">Every number below was computed with the reference code in the next section, using ASE 3.25 structures. In each case the edge list matched ASE's own <code>neighbor_list</code> exactly.</p>
+
+<div class="ex">
+<div><p class="tag">Example 1 · a molecule, no periodicity</p><h3>Water, H₂O</h3>
+<p class="note">With pbc = (F, F, F) there are no images: n = (0, 0, 0) and only the home cell is searched. Positions from <code>ase.build.molecule('H2O')</code>:</p>
+<div class="scroll"><table><thead><tr><th>Atom</th><th>Element</th><th>x (Å)</th><th>y (Å)</th><th>z (Å)</th></tr></thead><tbody>
+<tr><td>0</td><td>O</td><td class="n">0.000</td><td class="n">0.000</td><td class="n">0.119</td></tr>
+<tr><td>1</td><td>H</td><td class="n">0.000</td><td class="n">0.763</td><td class="n">−0.477</td></tr>
+<tr><td>2</td><td>H</td><td class="n">0.000</td><td class="n">−0.763</td><td class="n">−0.477</td></tr></tbody></table></div>
+<p class="note">The H–H distance is 1.526 Å, so the cutoff decides whether H sees H.</p></div>
+<div><div class="big"><div><b>4</b><span>edges at r<sub>c</sub> = 1.2 Å</span></div><div><b>6</b><span>edges at r<sub>c</sub> = 5 Å</span></div><div><b>0.969 Å</b><span>O–H length</span></div></div>
+<div class="scroll"><table><thead><tr><th>i → j</th><th>r<sub>ij</sub> (Å)</th><th>d (Å)</th><th>at 1.2 Å</th><th>at 5 Å</th></tr></thead><tbody>
+<tr><td>O0 → H1</td><td class="n">(0, 0.763, −0.596)</td><td class="n">0.969</td><td>kept</td><td>kept</td></tr>
+<tr><td>O0 → H2</td><td class="n">(0, −0.763, −0.596)</td><td class="n">0.969</td><td>kept</td><td>kept</td></tr>
+<tr><td>H1 → O0</td><td class="n">(0, −0.763, 0.596)</td><td class="n">0.969</td><td>kept</td><td>kept</td></tr>
+<tr><td>H2 → O0</td><td class="n">(0, 0.763, 0.596)</td><td class="n">0.969</td><td>kept</td><td>kept</td></tr>
+<tr><td>H1 → H2</td><td class="n">(0, −1.526, 0)</td><td class="n">1.526</td><td>dropped</td><td>kept</td></tr>
+<tr><td>H2 → H1</td><td class="n">(0, 1.526, 0)</td><td class="n">1.526</td><td>dropped</td><td>kept</td></tr></tbody></table></div>
+<p class="note">At a production cutoff a small molecule becomes a complete graph. Note that <span class="m">r<sub>ji</sub> = −r<sub>ij</sub></span>: directed edges carry opposite vectors.</p></div>
+</div>
+
+<div class="ex">
+<div><p class="tag">Example 2 · a crystal smaller than the cutoff</p><h3>Bulk Cu, one-atom fcc primitive cell</h3>
+<p class="note">Lattice constant 3.615 Å. Lattice vectors (0, 1.8075, 1.8075), (1.8075, 0, 1.8075), (1.8075, 1.8075, 0) Å. The plane spacing is a/√3 = 2.087 Å, so n<sub>k</sub> = ⌈5 / 2.087⌉ = 3 and the search covers 7³ = 343 cells for a single atom.</p>
+<p class="note">Every edge connects the atom to an image of itself. A minimum-image search, which looks at one copy of each neighbour, would find none of them.</p>
+<div class="bars" id="cuBars"></div>
+<p class="cap">Directed edges per atom against cutoff. 5 Å, used in this course, is highlighted.</p></div>
+<div><div class="big"><div><b>1</b><span>atom</span></div><div><b>42</b><span>edges at r<sub>c</sub> = 5 Å</span></div><div><b>343</b><span>image cells searched</span></div></div>
+<div class="scroll"><table><thead><tr><th>Shell</th><th>d (Å)</th><th>Edges</th><th>Example shift S</th><th>r<sub>ij</sub> (Å)</th></tr></thead><tbody>
+<tr><td>1st</td><td class="n">2.556</td><td>12</td><td class="n">(−1, 0, 0)</td><td class="n">(0, −1.808, −1.808)</td></tr>
+<tr><td>2nd</td><td class="n">3.615</td><td>6</td><td class="n">(−1, 1, 1)</td><td class="n">(3.615, 0, 0)</td></tr>
+<tr><td>3rd</td><td class="n">4.427</td><td>24</td><td class="n">(2, −1, 0)</td><td class="n">(−1.808, 3.615, 1.808)</td></tr></tbody></table></div>
+<p class="note">The 12 + 6 + 24 = 42 edges are exactly the first three fcc coordination shells. The cutoff falls before the fourth shell at 5.112 Å.</p></div>
+</div>
+
+<div class="ex">
+<div><p class="tag">Example 3 · a catalysis slab</p><h3>CO on top of Cu(111), 3 × 3 × 3 slab</h3>
+<p class="note">Built with <code>fcc111('Cu', (3,3,3), a=3.615, vacuum=10)</code>, with C at 1.85 Å above a surface Cu and O 1.15 Å above C. Periodic in x and y only: pbc = (T, T, F). The in-plane plane spacing is 6.641 Å, so n = (1, 1, 0): 9 cells.</p>
+<div class="big"><div><b>29</b><span>atoms</span></div><div><b>864</b><span>edges at 5 Å</span></div><div><b>456</b><span>edges cross the boundary (53%)</span></div><div><b>29.8</b><span>mean degree</span></div></div>
+<div class="scroll"><table><thead><tr><th>Atoms</th><th>Edges per atom</th></tr></thead><tbody>
+<tr><td>Bottom Cu layer</td><td>27</td></tr><tr><td>Middle Cu layer</td><td>36–37</td></tr><tr><td>Top Cu layer</td><td>29–30</td></tr><tr><td>C</td><td>20</td></tr><tr><td>O</td><td>8</td></tr></tbody></table></div>
+<p class="note">The middle layer sees atoms above and below, so it has the most neighbours. O sits highest and sees the fewest.</p></div>
+<div><h3>The C atom's six nearest edges</h3>
+<div class="scroll"><table><thead><tr><th>j</th><th>Element</th><th>d (Å)</th><th>Shift S</th></tr></thead><tbody>
+<tr><td>28</td><td>O</td><td class="n">1.150</td><td class="n">(0, 0, 0)</td></tr>
+<tr><td>18</td><td>Cu</td><td class="n">1.850</td><td class="n">(0, 0, 0)</td></tr>
+<tr><td>20</td><td>Cu</td><td class="n">3.155</td><td class="n">(−1, 0, 0)</td></tr>
+<tr><td>23</td><td>Cu</td><td class="n">3.155</td><td class="n">(−1, 0, 0)</td></tr>
+<tr><td>24</td><td>Cu</td><td class="n">3.155</td><td class="n">(0, −1, 0)</td></tr>
+<tr><td>25</td><td>Cu</td><td class="n">3.155</td><td class="n">(0, −1, 0)</td></tr></tbody></table></div>
+<h3 style="margin-top:18px">Edge features for C → Cu 18</h3>
+<p class="note"><span class="m">r<sub>ij</sub></span> = (0, 0, −1.85) Å, d = 1.85 Å, <span class="m">r̂<sub>ij</sub></span> = (0, 0, −1), <span class="m">f<sub>c</sub></span>(1.85) = 0.966. The eight enveloped Bessel features <span class="m">B<sub>n</sub>(d)·f<sub>c</sub>(d)</span>, n = 1–8:</p>
+<div class="rbf" id="rbf"></div>
+<p class="cap">These 8 numbers, with the direction's spherical harmonics, are what the first message-passing layer receives for this edge.</p></div>
+</div>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<div class="two">
+<div><h2>Reference implementation</h2>
+<p class="sub">This is a direct transcription of steps 1–5 in NumPy. It is O(N²) per image and meant for understanding, not production. On all three examples it reproduced ASE's <code>neighbor_list</code> edge for edge.</p>
+<pre><span class="k">import</span> itertools, numpy <span class="k">as</span> np
+
+<span class="k">def</span> build_graph(Z, pos, cell, pbc, rc):
+    pos, cell, pbc = (np.asarray(pos, float),
+                      np.asarray(cell, float), np.asarray(pbc, bool))
+    <span class="c"># 1. wrap into the cell along periodic axes</span>
+    frac = np.linalg.solve(cell.T, pos.T).T
+    frac[:, pbc] %= 1.0
+    pos = frac @ cell
+    <span class="c"># 2. images per axis from the plane spacing</span>
+    d = 1.0 / np.linalg.norm(np.linalg.inv(cell).T, axis=1)
+    n = np.where(pbc, np.ceil(rc / d), 0).astype(int)
+    <span class="c"># 3-4. all pairs, all images</span>
+    src, dst, shifts = [], [], []
+    <span class="k">for</span> S <span class="k">in</span> itertools.product(*(range(-k, k + 1) <span class="k">for</span> k <span class="k">in</span> n)):
+        S = np.array(S)
+        D = pos[None] + S @ cell - pos[:, None]   <span class="c"># r_ij</span>
+        mask = np.linalg.norm(D, axis=-1) &lt; rc
+        <span class="k">if not</span> S.any():
+            np.fill_diagonal(mask, False)         <span class="c"># no self-edge</span>
+        i, j = np.nonzero(mask)
+        src += list(i); dst += list(j); shifts += [S] * len(i)
+    <span class="c"># 5. COO arrays</span>
+    <span class="k">return</span> np.array([src, dst]), np.array(shifts).reshape(-1, 3)</pre></div>
+<div><h2>In practice</h2>
+<p class="sub">Use a tested, O(N) neighbour list, then compute vectors inside the model so autograd reaches positions and cell.</p>
+<pre><span class="k">from</span> ase.neighborlist <span class="k">import</span> neighbor_list
+i, j, S = neighbor_list(<span class="k">"ijS"</span>, atoms, cutoff=5.0)
+i, j = torch.as_tensor(i), torch.as_tensor(j)
+S = torch.as_tensor(S, dtype=torch.float64)
+pos = torch.tensor(atoms.positions, requires_grad=<span class="k">True</span>)
+cell = torch.tensor(atoms.cell.array)
+edge_index = torch.stack([i, j])
+
+<span class="c"># inside the model, every forward pass</span>
+r_ij = pos[j] - pos[i] + S @ cell                <span class="c"># Å</span>
+d_ij = r_ij.norm(dim=-1)
+E = model(Z, edge_index, r_ij)                   <span class="c"># sum of E_i</span>
+F = -torch.autograd.grad(E, pos)[0]              <span class="c"># forces</span></pre>
+<p class="cap">Other neighbour-list libraries include matscipy, pymatgen (<code>get_neighbor_list</code>) and vesin. <code>torch_cluster.radius_graph</code> handles non-periodic systems only. MACE, NequIP and fairchem each build their graphs this way internally.</p>
+<h3 style="margin-top:20px">Shift labels depend on wrapping</h3>
+<p class="note">In Example 3 my code wraps positions first and ASE does not, so the two edge lists first disagreed on some shift labels. They have the same 864 edges with the same distances. After wrapping the ASE copy (<code>atoms.wrap()</code>) the lists matched exactly. Compute <span class="m">r<sub>ij</sub></span> from the same positions the shifts were built for.</p></div>
+</div>
+</div></div>
+
+<hr>
+<div class="band"><div class="wrap">
+<h2>Pitfalls to check</h2>
+<p class="sub">Each of these produces a graph that looks fine and a model that quietly learns the wrong thing.</p>
+<div class="pit">
+<div><h3>Cutoff larger than half the cell</h3><p>The minimum-image convention fails, and an atom must see several images of the same neighbour, or of itself. Always count images from the plane spacing, as in Example 2.</p></div>
+<div><h3>Slab vacuum and pbc in z</h3><p>With pbc = (T, T, T), the vacuum must exceed <span class="m">r<sub>c</sub></span> or the top layer sees the bottom of the next slab. Setting pbc z = F avoids the issue, though MD codes may still need a cell.</p></div>
+<div><h3>Receptive field grows with layers</h3><p>With T message-passing layers, information travels about T × <span class="m">r<sub>c</sub></span>. A two-layer MACE at 5 Å "sees" about 10 Å, which matters for cell-size and locality arguments. Allegro avoids this by staying strictly local.</p></div>
+<div><h3>Stale lists in MD</h3><p>Reusing a list after atoms move misses new neighbours. Use a skin and rebuild once any atom moves more than skin/2, or rebuild every step for small systems.</p></div>
+<div><h3>Mixed conventions</h3><p>Shifts, wrapped positions and the cell must belong together (see Example 3). Directed edges should appear in both directions unless the model symmetrises them itself.</p></div>
+<div><h3>Physics beyond the cutoff</h3><p>The graph contains nothing past <span class="m">r<sub>c</sub></span>. Long-range electrostatics and charge transfer at electrochemical interfaces need an explicit long-range term.</p></div>
+</div>
+<p class="note" style="margin-top:22px">Structures from ASE 3.25 (<code>molecule</code>, <code>bulk</code>, <code>fcc111</code>, <code>add_adsorbate</code>); the CO geometry is illustrative, not relaxed. Envelope and basis follow DimeNet (Gasteiger et al., ICLR 2020), as used in NequIP and MACE.</p>
+</div></div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const hs=document.getElementById('heroSvg'),hb=document.getElementById('hero');
+const basis=[[.18,.22],[.6,.16],[.34,.62],[.8,.66]];
+const drawHero=()=>{
+ const W=hb.clientWidth,H=hb.clientHeight;
+ const L=Math.min((W-40)/4.5,(H-50)/2.6);
+ const cw=4.5*L,ch=2.6*L,ox=(W-cw)/2,oy=(H-ch)/2+ch;
+ const P=(fa,fb)=>[ox+(fa+fb*.5)*L,oy-fb*.8660*L];
+ const poly=(a,b)=>[P(a,b),P(a+1,b),P(a+1,b+1),P(a,b+1)].map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ');
+ let g='';
+ for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(!(a===1&&b===1))g+=`<polygon points="${poly(a,b)}" fill="none" stroke="var(--atom)" stroke-width="1.2" stroke-dasharray="4 4"/>`;
+ const atoms=[];for(let a=0;a<3;a++)for(let b=0;b<3;b++)basis.forEach((f,k)=>{const q=P(a+f[0],b+f[1]);atoms.push({a,b,k,x:q[0],y:q[1],home:a===1&&b===1})});
+ const I=atoms.find(t=>t.home&&t.k===3),rc=.74*L;
+ g+=`<circle cx="${I.x}" cy="${I.y}" r="${rc}" fill="var(--bluet)" fill-opacity=".45" stroke="var(--blue)" stroke-width="1.6" stroke-dasharray="6 5"/>`;
+ g+=`<polygon points="${poly(1,1)}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+ const nb=atoms.filter(t=>t!==I&&Math.hypot(t.x-I.x,t.y-I.y)<rc);
+ nb.forEach(t=>{const img=!t.home;g+=`<line x1="${I.x}" y1="${I.y}" x2="${t.x}" y2="${t.y}" stroke="${img?'var(--org)':'var(--blue)'}" stroke-width="2.4" ${img?'stroke-dasharray="6 4"':''}/>`});
+ const r=Math.max(6,L*.07);
+ atoms.forEach(t=>{const n=nb.includes(t);g+=`<circle cx="${t.x}" cy="${t.y}" r="${t===I?r*1.4:r}" fill="${t===I?'var(--blue)':n&&!t.home?'var(--org)':t.home?'var(--atomd)':'var(--atom)'}"/>`});
+ const seen=new Set();
+ nb.filter(t=>!t.home).forEach(t=>{const S=`(${t.a-1}, ${t.b-1})`;if(seen.has(S))return;seen.add(S);
+  const ux=(t.x-I.x),uy=(t.y-I.y),Ln=Math.hypot(ux,uy),tx=I.x+ux/Ln*(rc+16),ty=I.y+uy/Ln*(rc+16)+5;
+  g+=`<text x="${tx}" y="${ty}" font-size="14" text-anchor="${ux>8?'start':ux<-8?'end':'middle'}" style="fill:var(--org)">S = ${S}</text>`});
+ g+=`<text x="${I.x-r-10}" y="${I.y-r-4}" font-size="18" class="mi" text-anchor="end">i</text>`;
+ const ang=-Math.PI*.3,ex=I.x+rc*Math.cos(ang),ey=I.y+rc*Math.sin(ang);
+ g+=`<line x1="${I.x}" y1="${I.y}" x2="${ex}" y2="${ey}" stroke="var(--blue)" stroke-width="1.2"/><text x="${(I.x+ex)/2}" y="${(I.y+ey)/2-8}" font-size="16" class="mi" text-anchor="end">r<tspan font-size="11" dy="4">c</tspan></text>`;
+ hs.setAttribute('viewBox',`0 0 ${W} ${H}`);hs.innerHTML=g;
+ const ni=nb.filter(t=>!t.home).length;
+ document.getElementById('heroCount').textContent=`In this sketch atom i has ${nb.length} neighbours inside the cutoff: ${nb.length-ni} in the home cell and ${ni} in image cells. Each pair inside the cutoff gives two directed edges, i→j and j→i.`;
+};
+const roH=new ResizeObserver(drawHero);roH.observe(hb);
+
+const ps=document.getElementById('plotSvg'),pb=document.getElementById('plot');
+const rc=5,p=6;
+const env=d=>{const x=d/rc;return x>=1?0:1-(p+1)*(p+2)/2*x**p+p*(p+2)*x**(p+1)-p*(p+1)/2*x**(p+2)};
+const bes=(n,d)=>Math.sqrt(2/rc)*Math.sin(n*Math.PI*d/rc)/d;
+const drawPlot=()=>{
+ const W=pb.clientWidth,H=pb.clientHeight,m={l:44,r:16,t:16,b:40};
+ const X=d=>m.l+(d/5.2)*(W-m.l-m.r),Y=v=>m.t+(1.2-v)/(1.2+0.8)*(H-m.t-m.b);
+ let g='';
+ [-0.5,0,0.5,1].forEach(v=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="${v===0?1.4:1}"/><text x="${m.l-8}" y="${Y(v)+4}" font-size="12" text-anchor="end">${v}</text>`});
+ [0,1,2,3,4,5].forEach(d=>{g+=`<text x="${X(d)}" y="${H-m.b+18}" font-size="12" text-anchor="middle">${d}</text>`});
+ g+=`<text x="${W-m.r}" y="${H-6}" font-size="12" text-anchor="end">distance d (Å)</text>`;
+ g+=`<line x1="${X(1.85)}" x2="${X(1.85)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--soft)" stroke-dasharray="4 4"/>`;
+ g+=`<line x1="${X(5)}" x2="${X(5)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="1"/><text x="${X(5)-4}" y="${m.t+12}" font-size="12" text-anchor="end">r<tspan font-size="9" dy="3">c</tspan></text>`;
+ const path=f=>{let s='';for(let k=0;k<=200;k++){const d=0.35+k*(5.2-0.35)/200;s+=(k?'L':'M')+X(d).toFixed(1)+','+Y(f(d)).toFixed(1)}return s};
+ [1,2,3,4].forEach((n,q)=>{g+=`<path d="${path(d=>bes(n,d)*env(d))}" fill="none" stroke="var(--blue)" stroke-opacity="${1-q*.2}" stroke-width="1.8"/>`});
+ g+=`<path d="${path(env)}" fill="none" stroke="var(--org)" stroke-width="3"/><text x="${X(3.3)+6}" y="${Y(env(3.3))-6}" font-size="13" style="fill:var(--org)">f<tspan font-size="10" dy="3">c</tspan><tspan dy="-3"> envelope</tspan></text>`;
+ ps.setAttribute('viewBox',`0 0 ${W} ${H}`);ps.innerHTML=g;
+};
+const roP=new ResizeObserver(drawPlot);roP.observe(pb);
+
+const cu=[[2,0],[3,12],[4,18],[5,42],[6,78]];
+document.getElementById('cuBars').innerHTML=cu.map(([r,e])=>`<span>${r} Å</span><div class="t ${e?'':'z'} ${r===5?'hi':''}" style="width:${Math.max(e/78*100,0)}%"></div><span>${e}</span>`).join('');
+const rb=[0.314,0.249,-0.116,-0.341,-0.155,0.218,0.328,0.043];
+document.getElementById('rbf').innerHTML=rb.map((v,k)=>{const h=Math.abs(v)/0.35*36;return `<div><b style="${v>=0?`bottom:50%;height:${h}%`:`top:50%;height:${h}%`}"></b><span style="${v>=0?`bottom:calc(50% + ${h}% + 2px)`:`top:calc(50% + ${h}% + 2px)`}">${v.toFixed(3)}</span></div>`}).join('');
+}
+</script>

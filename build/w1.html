@@ -1,0 +1,197 @@
+<section id="week1">
+<div class="part"><div class="mwrap"><span class="pn">Week 1</span><h2>Foundations: what an MLIP learns and how it sees atoms</h2><p>From the potential-energy surface to descriptors, graphs, message passing and today's architectures. By Friday you can explain any modern MLIP on a whiteboard and have run one on a real material.</p></div></div>
+
+<article class="day" id="d1"><div class="mwrap">
+<div class="dh"><span class="dn">1</span><h3>The potential-energy surface and why MLIPs exist</h3><span class="meta">Week 1 · about 3.5 h</span><p class="sum">Everything an atomistic simulation predicts follows from one function, the energy E(R) of the nuclei. MLIPs learn that function from quantum-mechanical data and evaluate it millions of times faster.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>State the Born–Oppenheimer picture and how forces, structures, vibrations and rates follow from E(R).</li><li>Place DFT, classical force fields and MLIPs on the cost–accuracy map and say what each costs.</li><li>Write the locality ansatz and explain what it buys and what it misses.</li><li>Compute an equation of state with a foundation MLIP and compare it with experiment.</li></ul></div>
+<p>Within the Born–Oppenheimer approximation, electrons adjust instantly to the nuclei, so the system is described by a potential-energy surface (PES): one energy for every arrangement of atoms. Forces are its negative gradient, the minima are stable structures, the curvature at a minimum gives vibrations, and saddle points give reaction barriers. With statistical mechanics on top, the same function gives free energies, diffusion coefficients and phase diagrams.</p>
+<p>Computing E(R) from the Schrödinger equation is expensive. Kohn–Sham DFT scales roughly as N³, so ab initio MD is limited to a few hundred atoms for tens to hundreds of picoseconds. Classical force fields are fast but use fixed functional forms that rarely describe bond breaking or new chemistry. MLIPs fill the gap: a flexible function fitted to DFT (or higher-level) energies and forces, with cost that grows linearly with the number of atoms.</p>
+<div class="eqb">E(R) ≈ Σ<sub>i</sub> E<sub>i</sub>({r<sub>ij</sub> : r<sub>ij</sub> &lt; r<sub>c</sub>}),&nbsp;&nbsp; F<sub>i</sub> = −∂E/∂r<sub>i</sub></div>
+<p>The locality ansatz says each atom's energy depends only on neighbours within a cutoff r<sub>c</sub> of 4–6 Å. It is justified by the nearsightedness of electronic matter for many systems, and it is exactly what makes the cost linear. It fails for long-range electrostatics, charge transfer and applied fields, which Day 10 covers.</p>
+<div class="warn">An MLIP is at best as accurate as its reference method. A perfect fit to PBE reproduces PBE's errors, including its over-expanded lattices and its preference for the wrong CO adsorption site on Cu(111) (Day 15).</div>
+</div>
+<div>
+<figure class="fg"><div class="fig" data-fig="ladder" style="--fh:320px"><svg role="img" aria-label="Schematic map of accuracy against simulated atoms and time: CCSD(T) top left, DFT below it, classical force fields bottom right, MLIPs in the middle with DFT-like accuracy at much larger scale"></svg></div><figcaption><b>Figure 1.1</b> Where MLIPs sit. Schematic: boxes show typical reach, not hard limits.</figcaption></figure>
+<figure class="fg" style="margin-top:18px"><div class="fig" data-fig="cueos" style="--fh:280px"><svg role="img" aria-label="Computed energy per atom of fcc copper against lattice constant with MACE-MP-0, a parabola-like curve with its minimum near 3.63 angstrom, beside the experimental 3.615 angstrom"></svg></div><figcaption><b>Figure 1.2</b> Computed for this course: equation of state of fcc Cu with MACE-MP-0 (medium), 13 points fitted with Birch–Murnaghan. Experiment: a = 3.615 Å, B = 137.6 GPa.</figcaption></figure>
+</div></div>
+<!--MOD:schem-->
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1103/PhysRevLett.98.146401 | Behler & Parrinello, <i>Phys. Rev. Lett.</i> 98, 146401 (2007) | the first high-dimensional neural-network potential; read for the E = ΣE<sub>i</sub> idea
+10.1021/acs.chemrev.0c01111 | Unke et al., "Machine learning force fields", <i>Chem. Rev.</i> 121, 10142 (2021) | sections on locality, symmetry and forces
+10.1002/adma.201902765 | Deringer, Caro &amp; Csányi, <i>Adv. Mater.</i> 31, 1902765 (2019) | materials-science perspective with case studies
+10.1016/j.cossms.2025.101214 | Jacobs et al., "A practical guide to machine learning interatomic potentials", <i>Curr. Opin. Solid State Mater. Sci.</i> 35, 101214 (2025) | current status and practical advice
+-->
+</div>
+<div><h4>Lab: an equation of state with a foundation model</h4>
+<ol class="lab"><li>Create the environment: <code>pip install mace-torch ase phonopy</code> (Python 3.11+).</li><li>Load MACE-MP-0 as an ASE calculator and compute E(a) for fcc Cu at 13 lattice constants within ±6% of 3.615 Å.</li><li>Fit Birch–Murnaghan with <code>ase.eos.EquationOfState</code>; report a<sub>0</sub> and B.</li><li>Repeat for one material from your own research, and for a second model (MACE-MPA-0 or CHGNet).</li></ol>
+<pre><code>from ase.build import bulk
+from ase.eos import EquationOfState
+from ase.units import kJ
+from mace.calculators import mace_mp
+import numpy as np
+calc = mace_mp(model="medium", default_dtype="float64")
+V, E = [], []
+for a in 3.615 * np.linspace(0.94, 1.06, 13):
+    at = bulk("Cu", "fcc", a=a, cubic=True); at.calc = calc
+    V.append(at.get_volume()); E.append(at.get_potential_energy())
+v0, e0, B = EquationOfState(V, E, eos="birchmurnaghan").fit()
+print((v0)**(1/3), B / kJ * 1e24, "GPa")   # this course: 3.626 Å, 143 GPa</code></pre></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>1.1</b> Our MACE-MP-0 run gives a<sub>0</sub> = 3.626 Å and B = 143 GPa for Cu. Compute the errors against experiment (3.615 Å, 137.6 GPa) and explain their direction.</summary><div class="sol"><p>Δa = +0.011 Å (+0.30%); ΔB = +5 GPa (+3.9%). MACE-MP-0 is trained on PBE data, and PBE typically over-expands metal lattices by a few tenths of a percent to about 1%. The model inherits that bias. The bulk modulus comes from a curvature, which is harder to learn than an energy minimum, so a few percent error is typical.</p></div></details>
+<details class="pb"><summary><b>1.2</b> A DFT single point on 100 atoms takes 10 min and scales as N³. An MLIP takes 10 ms per 100 atoms and scales linearly. How long does one energy evaluation take for 10,000 atoms with each? How long is 1 ns of MD (1 fs steps) with the MLIP?</summary><div class="sol"><p>DFT: 10 min × 100³ = 10⁷ min, about 19 years. MLIP: 10 ms × 100 = 1 s. One nanosecond is 10⁶ steps, so 10⁶ s, about 11.6 days on that hardware; a GPU typically shortens this by 10–100×.</p></div></details>
+<details class="pb"><summary><b>1.3</b> In fcc Cu with r<sub>c</sub> = 5 Å each atom has 42 neighbours (Day 4). How many directed edges does a 10,000-atom Cu crystal have, and how does that change at r<sub>c</sub> = 6 Å (78 neighbours)?</summary><div class="sol"><p>420,000 directed edges at 5 Å and 780,000 at 6 Å. Cost per step is roughly proportional to the edge count, so a 1 Å longer cutoff makes this model about 1.9× slower.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>Why must forces be the exact gradient of the energy for stable NVE MD?</li><li>What physics does a 5 Å cutoff miss, and which systems care?</li><li>Why can an MLIP not be more accurate than its reference method?</li><li>Which property in Problem 1.1 would you trust more, a<sub>0</sub> or B, and why?</li></ul></div>
+</div>
+</div></article>
+
+<article class="day" id="d2"><div class="mwrap">
+<div class="dh"><span class="dn">2</span><h3>Reference data: what an MLIP learns from</h3><span class="meta">Week 1 · about 3.5 h</span><p class="sum">The data set is the potential. Today you learn which labels to compute, how to keep them consistent, how to sample configurations, and what the large public data sets contain.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>List the labels used in training and why forces dominate.</li><li>Choose and converge DFT settings, and keep them identical across a data set.</li><li>Pick a sampling strategy that covers the configurations you will simulate.</li><li>Name the major public data sets and their level of theory.</li></ul></div>
+<p>Each structure contributes one energy, 3N force components and, for periodic cells, six stress components. Forces therefore carry most of the information: a 64-atom cell gives 192 force labels against one energy. Magnetic moments, charges and dipoles can be added as extra targets when the model needs them.</p>
+<h4>Consistency beats quantity</h4>
+<p>Every structure must use the same functional, pseudopotentials, plane-wave cutoff, k-point density, smearing, Hubbard U and spin treatment. Mixing settings creates energy offsets that the model cannot explain and treats as noise. Converge forces to a few meV/Å, not only energies, because force noise sets the floor of the learning curve. Use isolated-atom reference energies (E0s) computed with the same settings, so the model learns cohesive rather than total energies.</p>
+<h4>Coverage beats volume</h4>
+<p>A potential is only reliable where it has seen data. Relaxation trajectories sample near-equilibrium structures and lead to the systematic softening of universal models (Day 7). Add rattled structures, AIMD at elevated temperature, strained cells, surfaces, defects, transition states and any environment you plan to simulate. Then grow the set by active learning (Day 8).</p>
+<h4>Which level of theory?</h4>
+<p>Materials sets mostly use PBE or PBE+U (MPtrj, OMat24, Alexandria). Catalysis sets use RPBE (OC20) or PBE+U for oxides (OC22). Molecular sets use hybrid functionals: ωB97X for ANI, ωB97M-D3(BJ) for SPICE and ωB97M-V for OMol25. Some sets go further: r²SCAN (MatPES, MP-ALOE) or CCSD(T) (ANI-1ccx). Energies from different levels of theory cannot be mixed without a correction.</p>
+</div>
+<div>
+<figure class="fg"><div class="fig" data-fig="datasets" style="--fh:470px"><svg role="img" aria-label="Horizontal bar chart on a log scale of the number of structures or calculations in major MLIP training data sets, from QM9 at about 134 thousand to OC20 at about 265 million"></svg></div><figcaption><b>Figure 2.1</b> Size of public training sets (structures or single-point calculations, log scale), coloured by domain: <span style="color:var(--blue)">materials</span>, <span style="color:var(--org)">molecules</span>, <span style="color:var(--teal)">catalysis and sorbents</span>. Counts from each data-set paper (Appendix A).</figcaption></figure>
+</div></div>
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1021/acs.chemrev.4c00572 | Kulichenko et al., "Data generation for machine learning interatomic potentials and beyond", <i>Chem. Rev.</i> 124, 13681 (2024) | the reference on sampling strategies
+10.1088/2632-2153/abba6f | Christensen &amp; von Lilienfeld, <i>Mach. Learn.: Sci. Technol.</i> 1, 045018 (2020) | rMD17: noisy labels limit accuracy; forces improve energy learning about 7×
+10.1038/s42256-023-00716-3 | Deng et al. (CHGNet), <i>Nat. Mach. Intell.</i> 5, 1031 (2023) | defines MPtrj: 1,580,395 structures with magnetic moments
+10.1038/s43588-026-00996-w | Barroso-Luque et al. (OMat24), <i>Nat. Comput. Sci.</i> 6, 642 (2026) | 118 M off-equilibrium structures; rattling and high-T AIMD
+arXiv:2505.08762 | Levine et al., "The Open Molecules 2025 (OMol25) dataset, evaluations, and models", arXiv (2025) | >100 M ωB97M-V calculations, 83 elements
+10.1038/s41597-022-01882-6 | Eastman et al. (SPICE), <i>Sci. Data</i> 10, 11 (2023) | drug-like molecules and peptides
+-->
+</div>
+<div><h4>Lab: build and audit a data set</h4>
+<ol class="lab"><li>Read your DFT outputs (VASP <code>vasprun.xml</code>, Quantum ESPRESSO, CP2K) with <code>ase.io.read(..., index=":")</code>.</li><li>Write extended XYZ with energy, forces and stress under explicit keys, plus a <code>config_type</code> tag per structure.</li><li>Audit: plot energy per atom and maximum force per config type; flag outliers; check that every calculation used the same settings.</li><li>Compute E0s for each element in a large box with the same settings.</li></ol>
+<pre><code>from ase.io import read, write
+frames = read("vasprun.xml", index=":")
+for f in frames:
+    f.info["REF_energy"] = f.get_potential_energy()
+    f.arrays["REF_forces"] = f.get_forces()
+    f.info["config_type"] = "aimd_600K"
+write("train.xyz", frames)   # same keys for every source</code></pre></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>2.1</b> A data set has 100 periodic structures of 64 atoms. How many energy, force and stress labels does it contain?</summary><div class="sol"><p>100 energies, 100 × 192 = 19,200 force components and 600 stress components: 19,900 labels, 96% of them forces. This is why force weighting matters (Day 6).</p></div></details>
+<details class="pb"><summary><b>2.2</b> Half of your 64-atom cells used a 400 eV cutoff and half 520 eV; the energy per atom differs by 12 meV between the two. What does the model see, and can E0s fix it?</summary><div class="sol"><p>A 0.77 eV offset per structure that depends on which batch it came from, not on geometry. If the shift is identical for every atom of an element, refitted E0s absorb it, but cutoff errors usually depend on composition and environment, so it appears as 12 meV/atom of noise, several times the 1–3 meV/atom accuracy you want. Recompute the smaller set at one setting.</p></div></details>
+<details class="pb"><summary><b>2.3</b> You want to rattle Cu to mimic 600 K. Treat each atom as an Einstein oscillator at 5 THz (m = 63.5 amu). What Gaussian displacement σ per Cartesian component should you use?</summary><div class="sol"><p>Equipartition gives σ² = k<sub>B</sub>T/(mω²). k<sub>B</sub>T = 8.28×10⁻²¹ J; m = 1.054×10⁻²⁵ kg; ω = 2π × 5×10¹² s⁻¹, so mω² = 104 N/m. σ² = 7.96×10⁻²³ m², σ ≈ 0.09 Å. Rattling by about 0.1 Å per component (0.15 Å total) samples that temperature; add larger rattles too, so the model learns repulsion.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>Why do relaxation trajectories alone produce a "soft" potential?</li><li>Which settings must match across every structure in a data set?</li><li>Why can you not merge OC20 (RPBE) and OMat24 (PBE) energies directly?</li><li>What are E0s, and what happens to a model without them?</li></ul></div>
+</div>
+</div></article>
+
+<article class="day" id="d3"><div class="mwrap">
+<div class="dh"><span class="dn">3</span><h3>Describing an atom's environment: symmetry and descriptors</h3><span class="meta">Week 1 · about 3.5 h</span><p class="sum">Before a network can learn E<sub>i</sub>, an atom's neighbourhood must be turned into numbers that do not change when you translate, rotate or relabel the atoms. That is the job of a descriptor.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>State the three symmetries an energy model must respect.</li><li>Compute Behler–Parrinello radial and angular symmetry functions.</li><li>Explain SOAP's neighbour density and power spectrum, and ACE's body-ordered basis.</li><li>Say what "body order" and "completeness" mean for a descriptor.</li></ul></div>
+<p>The energy must be invariant under translation, rotation and permutation of identical atoms. A model that sees Cartesian coordinates would have to learn these symmetries from data. Descriptors build them in, using only distances and angles inside the cutoff, summed over neighbours.</p>
+<h4>Atom-centred symmetry functions</h4>
+<p>Behler–Parrinello radial functions place Gaussians of width η at shells r<sub>s</sub>; angular functions weight triplets by (1 + λ cos θ)<sup>ζ</sup>. A set of 50–100 such functions per element is fed to a small neural network per element. All are multiplied by a smooth cutoff f<sub>c</sub> that goes to zero with zero slope at r<sub>c</sub>, so forces stay continuous.</p>
+<div class="eqb">G<sub>i</sub><sup>2</sup> = Σ<sub>j</sub> e<sup>−η(r<sub>ij</sub>−r<sub>s</sub>)²</sup> f<sub>c</sub>(r<sub>ij</sub>),&nbsp; G<sub>i</sub><sup>4</sup> = 2<sup>1−ζ</sup> Σ<sub>j,k</sub> (1+λ cos θ<sub>ijk</sub>)<sup>ζ</sup> e<sup>−η(r<sub>ij</sub>²+r<sub>ik</sub>²+r<sub>jk</sub>²)</sup> f<sub>c</sub>f<sub>c</sub>f<sub>c</sub></div>
+<h4>SOAP and ACE</h4>
+<p>SOAP smears each neighbour into a Gaussian, expands the resulting density in radial functions and spherical harmonics, and contracts the coefficients into a rotation-invariant power spectrum p<sub>nn′l</sub>, a 3-body descriptor. GAP fits energies as kernel sums over these vectors. ACE generalises the idea: products of the atomic basis A<sub>nlm</sub> = Σ<sub>j</sub> R<sub>nl</sub>(r<sub>ij</sub>) Y<sub>lm</sub>(r̂<sub>ij</sub>) give a complete, body-ordered expansion. MTP and SNAP are special cases, and the same A-basis reappears inside MACE (Day 5).</p>
+<div class="key">Body order counts how many atoms a single term couples: pair potentials are 2-body, angles are 3-body. Higher body order captures more geometry per term but costs more; neural networks and message passing raise effective body order through nonlinearity and depth.</div>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="symfun" style="--fh:300px"><svg role="img" aria-label="Left: radial Behler-Parrinello symmetry functions, Gaussians centred at 1.5, 2.5, 3.5 and 4.5 angstrom multiplied by a cosine cutoff that goes to zero at 6 angstrom. Right: angular functions against angle for zeta 1, 4 and 16 with lambda plus one and zeta 4 with lambda minus one"></svg></div><figcaption><b>Figure 3.1</b> The actual functions (r<sub>c</sub> = 6 Å). Left: radial G² for η = 4 Å⁻² at four shells (blue) and a broad η = 0.3 Å⁻² function (orange, dashed), with the cosine cutoff f<sub>c</sub>. Right: angular weights; larger ζ resolves angles more sharply.</figcaption></figure></div></div>
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1103/PhysRevLett.104.136403 | Bartók et al., "Gaussian approximation potentials", <i>Phys. Rev. Lett.</i> 104, 136403 (2010) | kernel regression on a neighbour-density descriptor
+10.1103/PhysRevB.87.184115 | Bartók, Kondor &amp; Csányi, "On representing chemical environments", <i>Phys. Rev. B</i> 87, 184115 (2013) | introduces SOAP
+10.1103/PhysRevB.99.014104 | Drautz, "Atomic cluster expansion for accurate and transferable interatomic potentials", <i>Phys. Rev. B</i> 99, 014104 (2019) | the complete body-ordered basis
+10.1137/15M1054183 | Shapeev, "Moment tensor potentials", <i>Multiscale Model. Simul.</i> 14, 1153 (2016) | a systematically improvable polynomial basis
+10.1021/acs.chemrev.1c00021 | Musil et al., "Physics-inspired structural representations for molecules and materials", <i>Chem. Rev.</i> 121, 9759 (2021) | how all descriptors relate
+-->
+</div>
+<div><h4>Lab: write and test a descriptor</h4>
+<ol class="lab"><li>Implement G² and G⁴ in NumPy for one atom, given a neighbour list from <code>ase.neighborlist</code>.</li><li>Rotate the structure by a random matrix and translate it; confirm the descriptor is unchanged to 10⁻¹² and that swapping two neighbours changes nothing.</li><li>Compute SOAP vectors with <code>dscribe</code> for fcc, bcc and hcp environments; compare them with a normalised dot-product kernel.</li><li>Find two different environments your G² set cannot tell apart (hint: same distances, different angles).</li></ol></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>3.1</b> Atom i has neighbours at 2.0, 2.5 and 4.0 Å. Evaluate G² with η = 1 Å⁻², r<sub>s</sub> = 2.5 Å and a cosine cutoff with r<sub>c</sub> = 6 Å, f<sub>c</sub>(r) = ½[cos(πr/r<sub>c</sub>) + 1].</summary><div class="sol"><p>f<sub>c</sub>: 2.0 Å → 0.750; 2.5 Å → 0.629; 4.0 Å → 0.250. Gaussians: e<sup>−0.25</sup> = 0.779; e<sup>0</sup> = 1; e<sup>−2.25</sup> = 0.105. G² = 0.779×0.750 + 1×0.629 + 0.105×0.250 = 0.584 + 0.629 + 0.026 = 1.24.</p></div></details>
+<details class="pb"><summary><b>3.2</b> Why does the cutoff function need zero slope, not only zero value, at r<sub>c</sub>?</summary><div class="sol"><p>Forces are derivatives of the energy. If f<sub>c</sub>′(r<sub>c</sub>) ≠ 0, the force jumps when a neighbour crosses the cutoff, so MD does not conserve energy and geometry optimisers stall. The cosine cutoff has zero value and zero slope; polynomial envelopes used by NequIP and MACE also make higher derivatives smooth.</p></div></details>
+<details class="pb"><summary><b>3.3</b> A model uses only pair distances within r<sub>c</sub>. Give two structures it cannot distinguish, and say what this means for the energy.</summary><div class="sol"><p>Any two arrangements with the same multiset of distances to i, for example neighbours rotated about different axes so that angles differ but distances from i do not. A 2-body model must give them the same E<sub>i</sub> even if DFT does not, so its error has a floor no amount of data removes. Angular (3-body) or higher terms are needed.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>What is the difference between invariant and equivariant?</li><li>Why does SOAP use a power spectrum rather than the expansion coefficients directly?</li><li>How does ACE connect to MACE?</li><li>Why do descriptor sets grow quickly with the number of elements?</li></ul></div>
+</div>
+</div></article>
+
+<article class="day" id="d4"><div class="mwrap">
+<div class="dh"><span class="dn">4</span><h3>Graphs and message passing</h3><span class="meta">Week 1 · about 4 h</span><p class="sum">Modern MLIPs learn their own descriptors. A structure becomes a graph, and atoms repeatedly exchange messages with their neighbours. Today has two worked modules, each computed for this course.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Convert any periodic or molecular structure into a neighbour graph, including periodic images.</li><li>Write the message, aggregate and update steps, and explain why the sum is permutation invariant.</li><li>Explain equivariant features and tensor products, and verify rotation symmetry numerically.</li><li>Compute how far a T-layer model sees.</li></ul></div>
+<p>The two modules below are self-contained: first the atoms-to-graph algorithm with worked examples on water, bulk Cu and CO on Cu(111), then message passing with a small equivariant model run on the same slab. Work through both, then do the lab and problems.</p>
+</div>
+<div class="prose"><div class="key">Message passing replaces hand-made descriptors with learned ones. Each layer lets information travel one more neighbour shell, so a 2-layer model with r<sub>c</sub> = 5 Å responds to atoms up to about 10 Å away. On a 146-atom slab, that is 124 atoms for the C atom of adsorbed CO (computed in the second module).</div></div></div>
+<!--MOD:graph-->
+<!--MOD:mp-->
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+arXiv:1704.01212 | Gilmer et al., "Neural message passing for quantum chemistry", ICML (2017) | the general message-passing framework
+10.1063/1.5019779 | Schütt et al., "SchNet – a deep learning architecture for molecules and materials", <i>J. Chem. Phys.</i> 148, 241722 (2018) | continuous-filter convolutions
+arXiv:2003.03123 | Gasteiger, Groß &amp; Günnemann, "Directional message passing for molecular graphs", ICLR (2020) | DimeNet: angles in messages
+10.1038/s41467-022-29939-5 | Batzner et al., "E(3)-equivariant graph neural networks for data-efficient and accurate interatomic potentials", <i>Nat. Commun.</i> 13, 2453 (2022) | NequIP
+10.1038/s42256-024-00956-x | Batatia et al., "The design space of E(3)-equivariant atom-centred interatomic potentials", <i>Nat. Mach. Intell.</i> 7 (2025) | one framework that contains ACE, NequIP and MACE
+-->
+</div>
+<div><h4>Lab: build a graph and test equivariance</h4>
+<ol class="lab"><li>Build the neighbour list for your own structure with <code>ase.neighborlist.neighbor_list("ijS", atoms, 5.0)</code>; check that a 1-atom cell gives image edges.</li><li>Implement the reference <code>build_graph</code> from the first module and compare it edge for edge with ASE.</li><li>Implement the toy equivariant layer from the second module; rotate the input and confirm the energy is unchanged and vector features rotate.</li><li>Count the atoms reachable in T = 1, 2, 3 hops from one atom in your structure.</li></ol></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>4.1</b> A one-atom fcc Cu cell has plane spacing 2.087 Å. How many image cells must a 5 Å neighbour search scan, and why does a minimum-image search fail?</summary><div class="sol"><p>n<sub>k</sub> = ⌈5/2.087⌉ = 3 per direction, so (2×3+1)³ = 343 cells. Every neighbour is an image of the atom itself; a minimum-image search keeps one copy of each other atom and finds none. The graph has 42 edges (12 + 6 + 24 for the first three shells).</p></div></details>
+<details class="pb"><summary><b>4.2</b> Why must vector features be updated with a scalar gate, σ(W m<sup>0</sup>) · h<sup>1</sup>, rather than SiLU applied to each component?</summary><div class="sol"><p>A component-wise nonlinearity depends on the axes chosen: rotate the input and SiLU(x), SiLU(y), SiLU(z) does not rotate with it. Multiplying the whole vector by a function of rotation-invariant scalars scales it without changing its direction, so equivariance is kept.</p></div></details>
+<details class="pb"><summary><b>4.3</b> A 3-layer NequIP model uses r<sub>c</sub> = 5 Å. In a domain-decomposed MD run, how thick must the halo of ghost atoms be on each GPU, and how does Allegro change this?</summary><div class="sol"><p>Each layer reaches one more cutoff, so the halo is about 3 × 5 = 15 Å (plus a skin). Allegro has no atom-to-atom message passing, so its halo is one cutoff, about 5 Å. That cuts communication and is why Allegro scales to very large systems.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>Why are edges stored with integer shifts rather than vectors?</li><li>What makes aggregation permutation invariant?</li><li>Which tensor-product path creates vectors from scratch?</li><li>Why does the graph reach fewer atoms than the sphere of radius T × r<sub>c</sub>?</li></ul></div>
+</div>
+</div></article>
+
+<article class="day" id="d5"><div class="mwrap">
+<div class="dh"><span class="dn">5</span><h3>Architectures: from Behler–Parrinello to foundation models</h3><span class="meta">Week 1 · about 3.5 h</span><p class="sum">Fourteen widely used architectures on one map, a sketch of each, a head-to-head comparison of MACE, NequIP, Allegro and UMA, and their parameter counts.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of today you can</h4><ul><li>Place any MLIP on two axes: fixed or learned features, and what geometry the features carry.</li><li>Explain what each family adds and costs.</li><li>Choose an architecture for a given problem and defend the choice.</li></ul></div>
+<p>The module below is the week's reference card. Read the map first, then the family that matches your research, then the comparison. Parameter counts were computed for this course by loading published checkpoints or building models from library presets.</p>
+</div>
+<div class="prose"><div class="key">Rules of thumb: equivariant message passing (MACE, NequIP, Allegro) is the accuracy and data-efficiency leader for system-specific potentials. Allegro scales furthest. Foundation models (MACE-MP-0, UMA, SevenNet, Orb) are the fastest start, but validate them for your chemistry and level of theory.</div></div></div>
+<!--MOD:arch-->
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1038/s41467-023-36329-y | Musaelian et al., "Learning local equivariant representations for large-scale atomistic dynamics", <i>Nat. Commun.</i> 14, 579 (2023) | Allegro
+10.1021/acs.chemrev.0c00868 | Behler, "Four generations of high-dimensional neural network potentials", <i>Chem. Rev.</i> 121, 10037 (2021) | how the field developed
+10.1063/5.0297006 | Batatia et al., "A foundation model for atomistic materials chemistry", <i>J. Chem. Phys.</i> 163, 184110 (2025) | MACE-MP-0
+10.52202/085713-4310 | Wood et al., "UMA: a family of universal models for atoms", NeurIPS 38 (2025) | mixture of linear experts over 500 M structures
+10.1038/s41570-025-00793-5 | Yuan et al., "Foundation models for atomistic simulation of chemistry and materials", <i>Nat. Rev. Chem.</i> 10, 212 (2026) | review of universal and foundation models
+-->
+</div>
+<div><h4>Lab: compare three architectures on one system</h4>
+<ol class="lab"><li>Load MACE-MP-0, SevenNet-0 and UMA (oc20 or omat task) as ASE calculators.</li><li>For one structure of yours, compare energies after relaxation, forces on a rattled copy, and wall time per step for 100, 1,000 and 10,000 atoms.</li><li>Count parameters with <code>sum(p.numel() for p in model.parameters())</code>.</li><li>Write one paragraph recommending an architecture for your project.</li></ol></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>5.1</b> Allegro's library defaults give about 51,000 parameters and MACE-MP-0 medium about 4.69 M. Does that make Allegro about 90× faster? Explain.</summary><div class="sol"><p>No. Cost per step in equivariant models is dominated by tensor products evaluated on every edge, which scale with l<sub>max</sub>, channel width and neighbour count, not with stored weights. A small Allegro model can be fast, but the ratio of speeds is not the ratio of parameters. Measure atom-steps per second on your hardware.</p></div></details>
+<details class="pb"><summary><b>5.2</b> UMA-S has 6.6 M active and 290 M total parameters. What does each number control?</summary><div class="sol"><p>Active parameters set the cost of evaluating one structure: the expert weights are blended into a single set before running. Total parameters set what the model can store across chemistries and tasks, and its memory footprint on disk.</p></div></details>
+<details class="pb"><summary><b>5.3</b> You need 1 ns of MD on 200,000 atoms of an interface on 8 GPUs. Rank MACE, NequIP and Allegro and justify.</summary><div class="sol"><p>Allegro first: strictly local, so each GPU needs only a 1×r<sub>c</sub> halo and communication stays small. MACE second: 2 layers means a 2×r<sub>c</sub> halo. NequIP third if it uses 3–5 layers. Validate the chosen cutoff, since a local model sees nothing beyond it.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>What does MACE add to NequIP, and what does Allegro remove?</li><li>Why do direct-force models break NVE energy conservation?</li><li>What does a UMA "task" select?</li><li><b>Week 1 deliverable:</b> a two-page note explaining an MLIP of your choice from data to forces, with your Day 1 and Day 5 results.</li></ul></div>
+</div>
+</div></article>
+</section>

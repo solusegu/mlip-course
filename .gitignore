@@ -1,0 +1,9 @@
+node_modules/
+out/
+deck/img/
+deck/blocks.json
+deck/deck_text.md
+deck/render/
+deck/MLIP-course.pptx
+__pycache__/
+.DS_Store

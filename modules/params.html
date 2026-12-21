@@ -1,0 +1,30 @@
+<hr>
+<div class="band" id="params"><div class="wrap">
+<h2>How many parameters each one has</h2>
+<p class="sub">NequIP, MACE and Allegro are architectures, so their size depends on the chosen hyperparameters. These counts come from loading the published MACE and SevenNet checkpoints, and building NequIP and Allegro from their library presets and defaults (Cu, C and O, 5 Å cutoff) with <code>nequip</code> 0.19.2 and <code>nequip-allegro</code> 0.8.3. UMA's counts come from its official README.</p>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Configuration</th><th>Parameters</th><th>Layers</th><th>Cutoff</th></tr></thead><tbody>
+<tr><td>NequIP</td><td>Library defaults (l<sub>max</sub> 1, 32 features)</td><td class="n">438,400</td><td>4</td><td class="n">5 Å</td></tr>
+<tr><td>NequIP</td><td>Preset S</td><td class="n">613,600</td><td>2</td><td class="n">5 Å</td></tr>
+<tr><td>NequIP</td><td>Preset M</td><td class="n">3.19 M</td><td>4</td><td class="n">5 Å</td></tr>
+<tr><td>NequIP</td><td>Preset L</td><td class="n">6.83 M</td><td>6</td><td class="n">5 Å</td></tr>
+<tr><td>NequIP</td><td>Preset XL</td><td class="n">32.1 M</td><td>6</td><td class="n">5 Å</td></tr>
+<tr><td>NequIP-based</td><td>SevenNet-0</td><td class="n">842,623</td><td>—</td><td class="n">5 Å</td></tr>
+<tr><td>NequIP-based</td><td>SevenNet-l3i5</td><td class="n">1.17 M</td><td>—</td><td class="n">5 Å</td></tr>
+<tr><td>MACE</td><td>MACE-MP-0 small (scalar features only)</td><td class="n">3.85 M</td><td>2</td><td class="n">6 Å</td></tr>
+<tr><td>MACE</td><td>MACE-MP-0 medium (scalars + vectors)</td><td class="n">4.69 M</td><td>2</td><td class="n">6 Å</td></tr>
+<tr><td>MACE</td><td>MACE-MP-0 large (256 channels)</td><td class="n">15.8 M</td><td>2</td><td class="n">4.5 Å</td></tr>
+<tr><td>MACE</td><td>MACE-MPA-0 medium (current mace-torch default)</td><td class="n">9.06 M</td><td>2</td><td class="n">6 Å</td></tr>
+<tr><td>Allegro</td><td>Library defaults, l<sub>max</sub> 1</td><td class="n">47,936</td><td>2</td><td class="n">5 Å</td></tr>
+<tr><td>Allegro</td><td>Library defaults, l<sub>max</sub> 2</td><td class="n">51,136</td><td>2</td><td class="n">5 Å</td></tr>
+<tr><td>Allegro</td><td>Library defaults, l<sub>max</sub> 3</td><td class="n">54,416</td><td>2</td><td class="n">5 Å</td></tr>
+<tr><td>UMA</td><td>UMA-S 1.2.1</td><td class="n">6.6 M active / 290 M total</td><td>—</td><td>—</td></tr>
+<tr><td>UMA</td><td>UMA-M 1.1</td><td class="n">50 M active / 1.4 B total</td><td>—</td><td>—</td></tr>
+</tbody></table></div>
+<div class="pick" style="margin-top:24px">
+<div><h4>Allegro is tiny by default</h4><p>About 50,000 parameters, roughly 100× fewer than MACE-MP-0, because there is no atom-to-atom message passing. Production Allegro models are usually configured much wider, so treat this as a floor.</p></div>
+<div><h4>Depth and l<sub>max</sub> set NequIP's size</h4><p>Going from preset S (l<sub>max</sub> 1, 2 layers) to L (l<sub>max</sub> 3, 6 layers) multiplies parameters about 11×. MACE instead stays at 2 layers and grows by channel width.</p></div>
+<div><h4>Parameters are not speed</h4><p>Equivariant models spend most of their time on tensor products for every edge, which grow with l<sub>max</sub> and neighbour count. UMA's experts keep its per-structure cost close to a 6.6 M-parameter model.</p></div>
+</div>
+<p class="note" style="margin-top:16px">With 89 element types instead of 3, NequIP and Allegro counts rise by only about 3,000–5,500 parameters. The NequIP S–XL presets match the sizes of its 2026 foundation models, according to the library. For scale, the toy model in Part 4 has 452 parameters.</p>
+</div></div>
+

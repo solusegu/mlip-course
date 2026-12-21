@@ -1,0 +1,19 @@
+WARNING:root:Default dtype float32 does not match model dtype float64, converting models to float32.
+cuequivariance or cuequivariance_torch is not available. Cuequivariance acceleration will be disabled.
+Using Materials Project MACE for MACECalculator with /root/.cache/mace/20231210mace128L0_energy_epoch249model
+Using float32 for MACECalculator, which is faster but less accurate. Recommended for MD. Use float64 for geometry optimization.
+equil 100 62 s
+equil 200 126 s
+equil 300 206 s
+equil 400 266 s
+equil 500 325 s
+equil 600 382 s
+equil done 382 s
+prod 400 607 s
+prod 800 819 s
+prod 1200 1021 s
+prod 1600 1229 s
+prod 2000 1432 s
+prod 2400 1639 s
+prod done 1639 s
+peak 2.718968158257698 3.2512098250579404
