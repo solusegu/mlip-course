@@ -1,6 +1,6 @@
 import json, re, sys, time, urllib.request, urllib.parse, html as H, concurrent.futures as cf
 src = open('build/build.py').read()
-weeks = ''.join(open(f'build/w{i}.html').read() for i in (1,2,3,4)) + open('build/schemes.html').read() + open('build/appx.html').read()
+weeks = ''.join(open(f'build/w{i}.html').read() for i in (1,2,3,4)) + open('build/schemes.html').read() + open('build/reaction_conditions.html').read() + open('build/appx.html').read()
 # collect key -> cite text
 pairs = {}
 for m in re.finditer(r'<!--REFS\n(.*?)-->', weeks, re.S):
@@ -23,13 +23,13 @@ def check(item):
     plain = H.unescape(re.sub('<[^>]+>', '', c))
     yr = re.findall(r'\((\d{4})\)', plain); yr = yr[-1] if yr else None
     first = re.split(r'[ ,&]', plain.strip())[0]
-    if k.lower().startswith('arxiv:'):
-        t = get('https://export.arxiv.org/api/query?id_list=' + k[6:])
-        if not t or '<entry>' not in t: return (k, 'ARXIV-FAIL', plain[:80])
-        title = re.search(r'<entry>.*?<title>(.*?)</title>', t, re.S).group(1).split()
-        auth = re.search(r'<entry>.*?<name>(.*?)</name>', t, re.S).group(1)
-        ok = first.lower() in auth.lower()
-        return (k, 'OK' if ok else 'AUTHOR?', f"{' '.join(title)[:70]} | {auth} | cite: {plain[:60]}")
+    if k.lower().startswith('arxiv:'):   # arXiv registers every paper with DataCite, which does not throttle like arXiv's own API
+        t = get('https://api.datacite.org/dois/10.48550/arxiv.' + k[6:])
+        if not t: return (k, 'ARXIV-FAIL', plain[:80])
+        m = json.loads(t)['data']['attributes']; auth = m['creators'][0]['name']
+        norm = lambda x: __import__('unicodedata').normalize('NFKD', x).encode('ascii', 'ignore').decode().lower()
+        name = re.split(r' et al|,| &', plain)[0].split()[-1]
+        return (k, 'OK' if norm(name) in norm(auth) else 'AUTHOR?', f"{' '.join(m['titles'][0]['title'].split())[:70]} | {auth} | cite: {plain[:60]}")
     t = get('https://api.crossref.org/works/' + urllib.parse.quote(k))
     if not t: return (k, 'CR-FAIL', plain[:80])
     try: m = json.loads(t)['message']
@@ -38,7 +38,7 @@ def check(item):
     y = str((m.get('issued', {}).get('date-parts') or [[None]])[0][0])
     probs = []
     if yr and y != yr and not (yr and y and abs(int(y) - int(yr)) <= 1): probs.append(f'year {y}≠{yr}')
-    def norm(s): return __import__('unicodedata').normalize('NFKD', s).encode('ascii', 'ignore').decode().lower()
+    def norm(s): return __import__('unicodedata').normalize('NFKD', s).replace('’', "'").encode('ascii', 'ignore').decode().lower()
     if au and first and not any(norm(first) == norm(a) or norm(first) in norm(a) for a in au[:1] + au[:3]): probs.append(f'author {au[:2]} vs {first}')
     return (k, 'OK' if not probs else 'CHECK ' + '; '.join(probs), f'{title[:70]} | {y} | {", ".join(au[:2])}')
 items = sorted(pairs.items())
