@@ -4,15 +4,16 @@ A twenty-day course on machine-learned interatomic potentials (MLIPs), from the 
 
 - **Website:** https://solusegu.github.io/mlip-course/ — a dashboard homepage that tracks your progress (kept in your browser), a page per week and per day, references, appendices and materials (built into `docs/`, served by GitHub Pages)
 - **One-page version:** `docs/all.html` — the whole course on a single page, for printing or searching
-- **Slides:** `docs/MLIP-course.pptx` (370 slides)
+- **Slides:** `docs/MLIP-course.pptx` (407 slides)
 
 ## Layout
 
 | Folder | What is in it |
 |---|---|
-| `build/` | Course sources: page frame (`shell.html`), days by week (`w1.html` … `w4.html`), learning-schemes guide, appendices, figures (`figs.js`), assembly (`build.py`), website pages and navigation (`pages.py`), render checks, reference checker |
+| `build/` | Course sources: page frame (`shell.html`), days by week (`w1.html` … `w4.html`), two field guides (`schemes.html`, `reaction_conditions.html`), appendices, figures (`figs.js`), assembly (`build.py`), website pages and navigation (`pages.py`), render checks, reference checker |
 | `modules/` | The four worked modules (MLIP pipeline, atoms to graph, message passing, architectures) and the parameter-count section |
 | `compute/` | Scripts and results behind the computed figures and tables |
+| `labs/` | Code students reuse: `physics_checks.py`, nine physics checks for any MLIP that need no DFT |
 | `deck/` | Course-to-slides extraction (`extract.js`), slide layout (`build_deck.js`), theme and checks |
 | `research/` | Research notes behind the deployment section and the "Models in use and why" tables, with their evidence grading and caveats |
 | `docs/` | The built website, one-page version and deck, as published |

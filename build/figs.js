@@ -352,6 +352,30 @@ FIG.halo=(W,H)=>{const nw=narrow(W);const gap=nw?14:24;const w1=nw?W:(W-gap)/2,h
   s+=T(ox+12,oy+h1-10,mp?'or exchange ghost features after every layer':'one halo of width r_c is enough',{s:11,c:'var(--soft)'})};
  pan(0,0,0);pan(nw?0:w1+gap,nw?h1+gap:0,1);return s};
 
+/* ===== Reaction conditions (after Day 18) ===== */
+/* RC.1 O on Ni(111), published values (Okuno 2026, Fig. 2b) */
+FIG.rcni=(W,H)=>{const nw=narrow(W);const rows=[['PFP v9.0.0, PBE mode','PFP v9',-5.2,0],['SevenNet-Omni, MatPES','7Net · MatPES',-5.1,0],['MACE-MPA-0','MACE-MPA-0',3.5,1],['SevenNet-Omni, MPA','7Net · MPA',11.0,1],['Orb-v3, OMat','Orb-v3 OMat',11.9,1]];
+ const m={l:nw?92:168,r:44,t:30,b:40};const X=v=>m.l+(v+(nw?10.5:8.5))/(nw?23.5:21.5)*(W-m.l-m.r);const rh=(H-m.t-m.b)/rows.length;let s='';
+ [-5,0,5,10].forEach(v=>{s+=L(X(v),m.t,X(v),H-m.b,'var(--line)',1)+T(X(v),H-m.b+16,String(v).replace('-','−'),{a:'middle',s:11.5})});s+=L(X(0),m.t-6,X(0),H-m.b,'var(--ink)',1.4);
+ s+=T(X(0)-8,m.t-12,'bound',{a:'end',s:12,c:'var(--blue)',w:600})+T(X(0)+8,m.t-12,'repelled',{s:12,c:'var(--org)',w:600});
+ rows.forEach((r,i)=>{const y=m.t+i*rh+rh*.2,h=rh*.6,c=r[3]?'var(--org)':'var(--blue)';const a=Math.min(X(0),X(r[2])),b=Math.max(X(0),X(r[2]));s+=T(m.l-10,y+h*.7,nw?r[1]:r[0],{a:'end',s:nw?11:12.5});s+=Re(a,y,b-a,h,c,'none',3,0);s+=T(r[2]<0?a-6:b+6,y+h*.7,(r[2]>0?'+':'−')+Math.abs(r[2]).toFixed(1),{a:r[2]<0?'end':'start',s:12,w:600,c})});
+ s+=T(W-m.r,H-6,'energy of O on Ni(111) (eV)',{a:'end',s:12,c:'var(--soft)'});return s};
+/* RC.2 lattice-gas grand-canonical Monte Carlo, computed (compute/gcmc.py) */
+FIG.rcads=(W,H)=>{const d=DATA.gcmc;const nw=narrow(W);const m={l:52,r:16,t:16,b:46};const xr=[0.2,-0.9];const A=axes(W,H,m,xr,[0,1.04],{xt:[0.2,0,-0.2,-0.4,-0.6,-0.8],xf:v=>v.toFixed(1).replace('-','−'),yt:[0,0.25,0.5,0.75,1],yf:v=>v.toFixed(2),xl:'electrode potential U (V vs RHE)  →  more reducing',yl:'coverage θ'});let s=A.s;
+ [[1/3,'1/3'],[2/3,'2/3']].forEach(([v,t])=>{s+=L(m.l,A.Y(v),W-m.r,A.Y(v),'var(--teal)',1.2,'3 4')+T(m.l+8,A.Y(v)-6,(nw?'θ = ':'ordered, θ = ')+t,{s:11.5,c:'var(--teal)'})});
+ const cv=(k,c,w,dash)=>Pth(d.U.map((u,i)=>[A.X(u),A.Y(d[k][i])]),c,w,dash);
+ s+=cv('strong','var(--org)',1.6,'5 4')+cv('weak','var(--org)',1.6,'5 4')+cv('mf','var(--ink)',1.6)+cv('theta','var(--blue)',2.8);
+ d.U.forEach((u,i)=>{if(i%2===0)s+=Ci(A.X(u),A.Y(d.theta[i]),3,'var(--blue)')});
+ const lx=nw?A.X(-0.36):A.X(-0.52),ly=H-m.b-(nw?78:84);[['Monte Carlo','var(--blue)',2.8,''],['mean-field formula','var(--ink)',1.6,''],[nw?'±0.1 eV error':'binding off by ±0.1 eV','var(--org)',1.6,'5 4']].forEach(([t,c,w,ds],i)=>{s+=L(lx,ly+i*20,lx+24,ly+i*20,c,w,ds)+T(lx+30,ly+i*20+4,t,{s:nw?11.5:12.5})});return s};
+/* RC.3 grand potential at fixed electrode potential, from the formula in the text */
+FIG.rcpot=(W,H)=>{const nw=narrow(W);const gap=nw?20:34;const w1=nw?W:(W-gap)/2,h1=nw?(H-gap)/2:H;const C=0.624,U0=0,U1=0.5;let s='';
+ const pan=(ox,oy,yr,yt,xl,yl,ttl,draw)=>{const m={l:54,r:12,t:24,b:44};const X=v=>ox+m.l+(0.8-v)/2*(w1-m.l-m.r),Y=v=>oy+h1-m.b-(v-yr[0])/(yr[1]-yr[0])*(h1-m.t-m.b);
+  yt.forEach(v=>{s+=L(X(0.8),Y(v),X(-1.2),Y(v),'var(--line)',1)+T(X(0.8)-6,Y(v)+4,v.toFixed(1).replace('-','−'),{a:'end',s:11})});[0.5,0,-0.5,-1].forEach(v=>s+=T(X(v),oy+h1-m.b+15,v.toFixed(1).replace('-','−'),{a:'middle',s:11}));
+  s+=L(X(0.8),oy+h1-m.b,X(-1.2),oy+h1-m.b,'var(--ink)',1.2)+L(X(0.8),oy+m.t,X(0.8),oy+h1-m.b,'var(--ink)',1.2);s+=T(ox+m.l,oy+13,ttl,{s:12.5,w:600});s+=T(ox+w1-m.r,oy+h1-8,xl,{a:'end',s:11.5,c:'var(--soft)'});s+=T(ox+13,oy+m.t+(h1-m.t-m.b)/2,yl,{a:'middle',s:11.5,c:'var(--soft)',r:-90});draw(X,Y)};
+ const us=[];for(let u=0.8;u>=-1.2001;u-=0.05)us.push(u);const om=(u,z)=>-0.5*C*(u-z)*(u-z);
+ pan(0,0,[-1.0,0.15],[-0.8,-0.4,0],'U (V)','Ω (eV)','Grand potential, relative to zero charge',(X,Y)=>{s+=Pth(us.map(u=>[X(u),Y(om(u,U0))]),'var(--atomd)',2.2)+Pth(us.map(u=>[X(u),Y(om(u,U1))]),'var(--blue)',2.4);[[U0,'var(--atomd)'],[U1,'var(--blue)']].forEach(([z,c])=>s+=Ci(X(z),Y(0),4,c));s+=T(X(-0.62),Y(om(-0.62,U0))-10,'clean',{s:12,c:'var(--soft)'})+T(X(-0.34),Y(om(-0.34,U1))+18,'covered',{a:'end',s:12,c:'var(--blue)'})});
+ pan(nw?0:w1+gap,nw?h1+gap:0,[-0.5,0.25],[-0.4,-0.2,0,0.2],'U (V)','correction (eV)','What a neutral cell misses',(X,Y)=>{const f=u=>om(u,U1)-om(u,U0);s+=L(X(0.8),Y(0),X(-1.2),Y(0),'var(--atomd)',1.8,'5 4')+T(X(-1.2)-2,Y(0)-7,'neutral cell',{a:'end',s:11.5,c:'var(--soft)'});s+=Pth(us.filter(u=>f(u)<=0.25).map(u=>[X(u),Y(f(u))]),'var(--blue)',2.6);s+=Ci(X(-1),Y(f(-1)),4.5,'var(--org)')+T(X(-1)-8,Y(f(-1))+5,'−0.39 eV at −1 V',{a:'end',s:12,c:'var(--org)',w:600})});return s};
+
 window.FIG=FIG;
 const drawOne=el=>{const f=FIG[el.dataset.fig];const sv=el.querySelector('svg');if(!f||!sv)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;try{sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.innerHTML=f(W,H)}catch(e){sv.innerHTML=`<text x="12" y="24" font-size="12">${String(e).replace(/</g,'&lt;')}</text>`}};
 const drawAll=()=>document.querySelectorAll('.fig[data-fig]').forEach(drawOne);

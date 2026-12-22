@@ -1,0 +1,131 @@
+{
+ "model": "EMT copper, 32 atoms",
+ "force_rms_eVA": 0.872,
+ "limits": {
+  "net force": 0.001,
+  "rotation, energy": 0.0001,
+  "rotation, forces": 0.001,
+  "cell size": 0.0001,
+  "force = -dE/dx": 0.005,
+  "stress = dE/dstrain": 0.5,
+  "compression": 0.0,
+  "expansion": 0.0,
+  "NVE drift": 0.1
+ },
+ "rows": [
+  {
+   "kind": "unbroken",
+   "force_rmse_meVA": 0.0,
+   "fails": [],
+   "dimer_ok": true,
+   "values": {
+    "net force": 7.08e-16,
+    "rotation, energy": 6.11e-16,
+    "rotation, forces": 3.02e-14,
+    "cell size": 3.03e-15,
+    "force = -dE/dx": 6e-07,
+    "stress = dE/dstrain": 6.43e-06,
+    "compression": 0.0,
+    "expansion": 0.0,
+    "NVE drift": 0.00037
+   }
+  },
+  {
+   "kind": "non-conservative",
+   "force_rmse_meVA": 55.5,
+   "fails": [
+    "net force",
+    "force = -dE/dx",
+    "NVE drift"
+   ],
+   "dimer_ok": true,
+   "values": {
+    "net force": 0.00213,
+    "rotation, energy": 6.11e-16,
+    "rotation, forces": 3.18e-14,
+    "cell size": 3.03e-15,
+    "force = -dE/dx": 0.0186,
+    "stress = dE/dstrain": 6.43e-06,
+    "compression": 0.0,
+    "expansion": 0.0,
+    "NVE drift": 0.361
+   }
+  },
+  {
+   "kind": "size-dependent",
+   "force_rmse_meVA": 0.0,
+   "fails": [
+    "cell size"
+   ],
+   "dimer_ok": true,
+   "values": {
+    "net force": 7.08e-16,
+    "rotation, energy": 6.11e-16,
+    "rotation, forces": 3.02e-14,
+    "cell size": 0.0166,
+    "force = -dE/dx": 6e-07,
+    "stress = dE/dstrain": 6.43e-06,
+    "compression": 0.0,
+    "expansion": 0.0,
+    "NVE drift": 0.00037
+   }
+  },
+  {
+   "kind": "not rotation invariant",
+   "force_rmse_meVA": 1.6,
+   "fails": [
+    "rotation, forces"
+   ],
+   "dimer_ok": true,
+   "values": {
+    "net force": 7.05e-16,
+    "rotation, energy": 2.48e-06,
+    "rotation, forces": 0.00449,
+    "cell size": 3.02e-15,
+    "force = -dE/dx": 2.2e-06,
+    "stress = dE/dstrain": 6.43e-06,
+    "compression": 0.0,
+    "expansion": 0.0,
+    "NVE drift": 0.000382
+   }
+  },
+  {
+   "kind": "wrong stress",
+   "force_rmse_meVA": 0.0,
+   "fails": [
+    "stress = dE/dstrain"
+   ],
+   "dimer_ok": true,
+   "values": {
+    "net force": 7.08e-16,
+    "rotation, energy": 6.11e-16,
+    "rotation, forces": 3.02e-14,
+    "cell size": 3.03e-15,
+    "force = -dE/dx": 6e-07,
+    "stress = dE/dstrain": 2.26,
+    "compression": 0.0,
+    "expansion": 0.0,
+    "NVE drift": 0.00037
+   }
+  },
+  {
+   "kind": "hole under compression",
+   "force_rmse_meVA": 0.0,
+   "fails": [
+    "compression"
+   ],
+   "dimer_ok": true,
+   "values": {
+    "net force": 7.11e-16,
+    "rotation, energy": 6.11e-16,
+    "rotation, forces": 3.01e-14,
+    "cell size": 3.03e-15,
+    "force = -dE/dx": 6e-07,
+    "stress = dE/dstrain": 6.43e-06,
+    "compression": 2.79,
+    "expansion": 0.0,
+    "NVE drift": 0.00037
+   }
+  }
+ ]
+}
