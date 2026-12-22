@@ -45,6 +45,8 @@
 <tr><td>Monte Carlo</td><td>ASE scripts, LAMMPS (<code>fix atom/swap</code>, <code>fix gcmc</code>), RASPA for pores</td></tr>
 <tr><td>Production MD</td><td>LAMMPS, OpenMM with openmm-ml, i-PI</td></tr>
 <tr><td>Enhanced sampling</td><td>PLUMED</td></tr>
+<tr><td>Constant-potential DFT (B1)</td><td>GPAW with solvated jellium, JDFTx</td></tr>
+<tr><td>Electrons on trajectories (B2)</td><td>PET-MAD-DOS, DeepH-pack, HamGNN, DeePTB; OMNI-P2x for molecular spectra</td></tr>
 <tr><td>Phonons and thermal transport</td><td>phonopy, phono3py, ShengBTE</td></tr>
 <tr><td>Descriptors and analysis</td><td>dscribe, MDAnalysis, OVITO</td></tr>
 </tbody></table></div>
@@ -70,10 +72,13 @@
 <p><b>Conservative forces:</b> forces computed as the energy gradient.</p>
 <p><b>Cutoff (r<sub>c</sub>):</b> radius beyond which neighbours are ignored.</p>
 <p><b>Δ-learning:</b> learning the difference between a cheap and an expensive method.</p>
+<p><b>Density of states:</b> how many electronic states a material has at each energy; zero inside a band gap.</p>
 <p><b>E0s:</b> isolated-atom reference energies.</p>
 <p><b>Equivariant:</b> rotates with the input, as forces and dipoles do.</p>
 <p><b>Fine-tuning:</b> continuing training of a pretrained model on new data.</p>
 <p><b>Foundation (universal) model:</b> pretrained on broad data to cover many chemistries.</p>
+<p><b>Grand potential Ω:</b> E + eUN<sub>e</sub>, the energy to compare when the electrode potential is fixed and electrons can come and go.</p>
+<p><b>Hamiltonian model:</b> a network that predicts the matrix a DFT calculation would converge to, from which bands and gaps follow.</p>
 <p><b>Haven ratio:</b> tracer over charge diffusion; below 1 for correlated hops.</p>
 <p><b>Invariant:</b> unchanged by rotation, translation or permutation.</p>
 <p><b>κSRME:</b> symmetric relative mean error of lattice thermal conductivity.</p>

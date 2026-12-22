@@ -26,7 +26,7 @@
 <h4>Hold the potential, not the charge</h4><p>A slab in a normal calculation has a fixed number of electrons, so its potential drifts as the reaction proceeds. A real electrode does the opposite: the potential is fixed, and electrons flow in or out. The energy to follow is then the grand potential</p>
 <p class="eqb">Ω(R, U) = E(R, N<sub>e</sub>) + eU N<sub>e</sub></p>
 <p>and its derivatives give both observables: −∂Ω/∂R is the force and (1/e) ∂Ω/∂U is the number of electrons. Near the potential of zero charge U<sub>0</sub>, Ω falls as −½C(U − U<sub>0</sub>)², where C is the capacitance of the cell. An adsorbate that shifts U<sub>0</sub> therefore has an adsorption energy that depends on U beyond the eU term of the hydrogen electrode (Figure RC.3).</p>
-<p>A standard MLIP learns E(R) for neutral cells, so it cannot follow this. New models take the potential as an input or fit one output per potential (table below).</p>
+<p>A standard MLIP learns E(R) for neutral cells, so it cannot follow this. New models take the potential as an input or fit one output per potential (table below). Bonus unit <a href="#b1">B1</a> shows how to compute the labels they need, and how far a normal slab calculation drifts.</p>
 <h4>Five questions for any constant-potential MLIP</h4><ol><li>Is the potential or the charge an input?</li><li>Do forces and charge come from one energy, so that they are consistent?</li><li>Does the model see long-range electrostatics?</li><li>Was the capacitance or work function compared with DFT, and not only energies and forces?</li><li>Was any reported potential outside the training range?</li></ol>
 </div>
 <div><figure class="fg"><div class="fig mtall" data-fig="rcpot" style="--fh:300px;--fhm:500px"><svg role="img" aria-label="Two panels. Left: grand potential of a clean and a covered electrode against potential, two downward parabolas whose maxima lie at zero and at plus 0.5 volt. Right: the change of adsorption energy with potential at fixed potential, a straight line reaching minus 0.39 electronvolt at minus 1 volt, against a flat line for a neutral cell"></svg></div><figcaption><b>Figure RC.3</b> Computed from the formula in the text: a 50 Å² cell with 20 µF/cm² (0.62 e/V), and an adsorbate that moves the potential of zero charge from 0 to +0.5 V. Left: grand potential of the clean and the covered electrode. Right: the correction to the adsorption energy that a neutral calculation misses (problem RC.3).</figcaption></figure></div></div>
@@ -60,13 +60,13 @@ from physics_checks import approach_scan
 slab = fcc111("Ni", (2, 2, 4), a=3.52, vacuum=10)
 z = slab.positions[:, 2]
 third = (z > z.max() - 4.2) & (z < z.max() - 3.9)
-xy = slab.positions[third][0, :2]    # the fcc hollow lies over the third layer
+xy = slab.positions[third][0, :2]    # fcc hollow site
 
 # mixed +U labels first, then a model without U (academic licence)
 for name in ("medium-mpa-0", "mace-matpes-pbe-0"):
     calc = mace_mp(model=name, default_dtype="float64")
     h, e = approach_scan(slab, Atoms("O"), xy, calc)
-    print(name, round(e.min(), 2), "eV at", h[e.argmin()], "Å")</code></pre></div>
+    print(name, round(e.min(), 2), "eV", h[e.argmin()], "Å")</code></pre></div>
 </div>
 
 <div class="sect">

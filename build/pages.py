@@ -7,6 +7,8 @@ feeds the PowerPoint, so the web course and the deck keep one source. Pages writ
   week-1.html … week-4.html   one page per week: its introduction and a card per day
   day-01.html … day-20.html   one page per day, plus the two field guides: learning-schemes.html (end of
                               week 2) and reaction-conditions.html (after day 18)
+  bonus.html              introduction to the optional units, bonus-constant-potential.html (B1) and
+                          bonus-electrons.html (B2); their progress is counted apart from the course
   appendices.html         appendices A–F
   references.html         the full bibliography (appendix G)
   materials.html          slides, labs, worked modules, one-page version, source code
@@ -18,7 +20,7 @@ import re, os, shutil, html
 REPO = 'https://github.com/solusegu/mlip-course'
 SITE_TITLE = 'MLIP four-week course'
 NAV = [('index.html', 'Dashboard'), ('week-1.html', 'Week 1'), ('week-2.html', 'Week 2'), ('week-3.html', 'Week 3'),
-       ('week-4.html', 'Week 4'), ('references.html', 'References'), ('appendices.html', 'Appendices'),
+       ('week-4.html', 'Week 4'), ('bonus.html', 'Bonus'), ('references.html', 'References'), ('appendices.html', 'Appendices'),
        ('materials.html', 'Materials')]
 
 SITE_CSS = r'''
@@ -120,7 +122,7 @@ body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans
 .kd b{min-width:1.9em;color:var(--todo)}.kd.done b{color:var(--k)}
 .kd .ks{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:2px 4px 2px 16px;background:linear-gradient(90deg,transparent,var(--bluet) 14px);font-size:12.5px;font-weight:600;color:var(--k);white-space:nowrap;opacity:0;transition:opacity .15s}
 .kd:hover .ks,.kd:focus-visible .ks{opacity:1}
-.resc h2{margin:0 0 8px;font-size:16.5px}
+.resc{grid-column:1/-1}.resc h2{margin:0 0 8px;font-size:16.5px}.resc div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:0 24px}
 .resc a{display:block;padding:6px 0;text-decoration:none;transition:padding-left .15s}
 .resc a:hover,.resc a:focus-visible{padding-left:6px}
 .sheet{padding-top:22px;padding-bottom:26px}
@@ -166,7 +168,7 @@ PROGRESS_JS = r'''// Progress for the MLIP course website: which days a visitor 
     if (!next) {
       $('t-label').textContent = 'All done';
       $('t-title').innerHTML = '<a href="references.html">You have finished every day of the course</a>';
-      $('t-sum').textContent = 'Revisit any day from the weeks below, or browse the references and appendices.';
+      $('t-sum').textContent = 'Two optional bonus units are waiting below, or browse the references and appendices.';
       $('t-jump').innerHTML = ''; $('t-btn').textContent = 'Browse the references'; $('t-btn').href = 'references.html';
       return;
     }
@@ -189,7 +191,17 @@ PROGRESS_JS = r'''// Progress for the MLIP course website: which days a visitor 
 '''
 
 
-GUIDES = {'ls': ('learning-schemes.html', 'Learning schemes'), 'rc': ('reaction-conditions.html', 'Reaction conditions')}
+GUIDES = {'ls': ('learning-schemes.html', 'Learning schemes'), 'rc': ('reaction-conditions.html', 'Reaction conditions'),
+          'b1': ('bonus-constant-potential.html', 'Bonus B1'), 'b2': ('bonus-electrons.html', 'Bonus B2')}
+ICONS = ('favicon.svg', 'favicon-32.png', 'apple-touch-icon.png')
+ICON_LINKS = ('<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">\n<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">\n'
+              '<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">')
+BONUS = 5                      # the section after week 4: optional, with its own progress bar
+
+
+def week(n):
+    """File name and label of a week page."""
+    return ('bonus.html', 'Bonus') if n == BONUS else (f'week-{n}.html', f'Week {n}')
 
 
 def slug(k):
@@ -207,7 +219,7 @@ def relink(s):
     s = s.replace('href="#appx-g"', 'href="references.html"')
     s = re.sub(r'href="#(appx-[a-f])"', r'href="appendices.html#\1"', s)
     s = s.replace('href="#appendix"', 'href="appendices.html"')
-    s = re.sub(r'href="#week(\d)"', r'href="week-\1.html"', s)
+    s = re.sub(r'href="#week(\d)"', lambda m: f'href="{week(int(m.group(1)))[0]}"', s)
     s = s.replace('href="#top"', 'href="index.html"').replace('href="#start"', 'href="index.html#start"')
     return s
 
@@ -227,6 +239,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
     open(f'{out}/assets/progress.js', 'w').write(PROGRESS_JS)
     fonts += '\n<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">'
 
+    for f in ICONS: shutil.copy(f'{C}/build/icons/{f}', f'{out}/assets/{f}')
     written = {}
 
     def page(fname, title, body, cur=None):
@@ -237,7 +250,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
         doc = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
                '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
                f'<title>{title}</title>\n<meta name="description" content="{desc}">\n{fonts}\n'
-               '<link rel="stylesheet" href="assets/course.css">\n</head>\n<body>\n'
+               f'{ICON_LINKS}\n<link rel="stylesheet" href="assets/course.css">\n</head>\n<body>\n'
                f'<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html"><i aria-hidden="true">M</i>MLIP Course</a>'
                f'<div class="links">{links}</div></div></nav>\n<main>\n{body}\n</main>\n'
                '<footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · '
@@ -297,8 +310,8 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
                f'<span class="note">Saved in this browser only.</span></div>' + art[e:])
         prev = (slug(days[i - 1]['k']), f"{days[i - 1]['label']}: {days[i - 1]['title']}") if i else ('week-1.html', 'Week 1: ' + W[1]['name'])
         nxt = (slug(days[i + 1]['k']), f"{days[i + 1]['label']}: {days[i + 1]['title']}") if i + 1 < len(days) else ('references.html', 'References')
-        body = crumbs(('index.html', 'Dashboard'), (f'week-{d["week"]}.html', f'Week {d["week"]}'), (None, d['label'])) + art + pager(prev, nxt)
-        page(slug(d['k']), f"{d['label']}: {d['title']} · {SITE_TITLE}", body, cur=f'week-{d["week"]}.html')
+        body = crumbs(('index.html', 'Dashboard'), week(d['week']), (None, d['label'])) + art + pager(prev, nxt)
+        page(slug(d['k']), f"{d['label']}: {d['title']} · {SITE_TITLE}", body, cur=week(d['week'])[0])
 
     # ---- week pages ----
     for n, w in W.items():
@@ -308,11 +321,11 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
             cards += (f'<article class="dcard{extra}" data-k="{d["k"]}"><a class="dnum" href="{slug(d["k"])}" aria-label="{d["label"]}">{d["num"]}</a><div>'
                       f'<h3><a href="{slug(d["k"])}">{d["title"]}</a></h3><p class="meta"><span>{d["meta"]}</span><span class="badge" hidden>Done</span></p><p>{d["sum"]}</p>'
                       f'<nav class="jump" aria-label="Sections of {d["label"]}">{jumps(d, slug(d["k"]))}</nav></div></article>')
-        prev = (f'week-{n - 1}.html', f'Week {n - 1}: {W[n - 1]["name"]}') if n > 1 else ('index.html', 'Dashboard')
-        nxt = (f'week-{n + 1}.html', f'Week {n + 1}: {W[n + 1]["name"]}') if n < 4 else ('references.html', 'References')
-        body = (crumbs(('index.html', 'Dashboard'), (None, f'Week {n}')) + w['part'].replace('<h2>', '<h1 class="pageh" style="flex-basis:100%">', 1).replace('</h2>', '</h1>', 1)
+        prev = (week(n - 1)[0], f'{week(n - 1)[1]}: {W[n - 1]["name"]}') if n > 1 else ('index.html', 'Dashboard')
+        nxt = (week(n + 1)[0], f'{week(n + 1)[1]}: {W[n + 1]["name"]}') if n + 1 in W else ('references.html', 'References')
+        body = (crumbs(('index.html', 'Dashboard'), (None, week(n)[1])) + w['part'].replace('<h2>', '<h1 class="pageh" style="flex-basis:100%">', 1).replace('</h2>', '</h1>', 1)
                 + f'<section class="wkdays"><div class="daylist">{cards}</div></section>' + pager(prev, nxt))
-        page(f'week-{n}.html', f'Week {n}: {w["name"]} · {SITE_TITLE}', body, cur=f'week-{n}.html')
+        page(week(n)[0], f'{week(n)[1]}: {w["name"]} · {SITE_TITLE}', body, cur=week(n)[0])
 
     # ---- appendices (A–F) and references (G) ----
     g = appx.index('<h3 id="appx-g">')
@@ -322,7 +335,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
     a = app.index('</p>', app.index('</h1>')) + 4
     app = app[:a] + f'\n<nav class="jump" style="margin-top:14px" aria-label="Appendices">{toc}</nav>' + app[a:]
     page('appendices.html', f'Appendices · {SITE_TITLE}', crumbs(('index.html', 'Dashboard'), (None, 'Appendices')) + app
-         + pager(('week-4.html', 'Week 4: ' + W[4]['name']), ('references.html', 'References')), cur='appendices.html')
+         + pager(('bonus.html', 'Bonus: ' + W[BONUS]['name']), ('references.html', 'References')), cur='appendices.html')
 
     bib = appx[g:]
     bib = re.sub(r'<h3 id="appx-g">.*?</h3>', '<h1 class="pageh">References</h1>', bib, count=1, flags=re.S)
@@ -360,6 +373,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
 <h2>Code and data behind the course</h2>
 <ul class="refs" style="font-size:15px">
 <li><a href="{REPO}/blob/main/labs/physics_checks.py">labs/physics_checks.py</a> <span class="why">— nine physics checks for any MLIP, no DFT needed (Day 9), and the approach scan of the reaction-conditions guide</span></li>
+<li><a href="{REPO}/blob/main/labs/potentiostat.py">labs/potentiostat.py</a> and <a href="{REPO}/blob/main/labs/silicon_two_models.py">labs/silicon_two_models.py</a> <span class="why">— the laptop labs of the bonus units</span></li>
 <li><a href="{tree('compute')}">compute/</a> <span class="why">— scripts and results behind the computed figures and tables (MACE, SevenNet, ASE)</span></li>
 <li><a href="{tree('research')}">research/</a> <span class="why">— research notes behind the deployment section and the "Models in use and why" tables</span></li>
 <li><a href="{tree('build')}">build/</a> <span class="why">— course sources: one file per week, figures, appendices, and the page builders</span></li>
@@ -371,25 +385,26 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
 
     # ---- home: the learning dashboard ----
     import json
-    first = days[0]
+    first = days[0]; main = [d for d in days if d['week'] != BONUS]
     secs = lambda d: [[i, t] for h, i, t in SECTIONS if h in d['html']]
     data = [{'k': d['k'], 'href': slug(d['k']), 'label': d['label'], 'title': d['title'], 'meta': d['meta'],
-             'sum': strip(d['sum']), 'secs': secs(d)} for d in days]
+             'sum': strip(d['sum']), 'secs': secs(d)} for d in days if d['week'] != BONUS]
     first_jump = ''.join(f'<a href="{slug(first["k"])}#{i}">{t}</a>' for i, t in secs(first))
     weekcards = ''
     for n, w in W.items():
         rows = ''.join(f'<li><a class="kd" href="{slug(d["k"])}" data-k="{d["k"]}"><b>{d["num"]}</b><span>{d["title"]}</span>'
                        f'<span class="ks">Open →</span></a></li>' for d in w['days'])
         ks = ','.join(d['k'] for d in w['days'])
-        weekcards += (f'<section class="kc wkc" data-ks="{ks}" aria-label="Week {n}"><div class="wh"><h2><a href="week-{n}.html">Week {n} · {w["name"]}</a></h2>'
-                      f'<span class="wcount">0 of {len(w["days"])} done</span></div><div class="wbar"><i></i></div><ol>{rows}</ol></section>')
+        weekcards += (f'<section class="kc wkc" data-ks="{ks}" aria-label="{week(n)[1]}"><div class="wh"><h2><a href="{week(n)[0]}">{week(n)[1]} · {w["name"]}</a></h2>'
+                      f'<span class="wcount">0 of {len(w["days"])} done</span></div><div class="wbar"><i></i></div><ol>{rows}</ol>'
+                      + ('<p class="note" style="margin:10px 0 0">Optional. Counted apart, so the 20 days alone reach 100%.</p>' if n == BONUS else '') + '</section>')
     s0 = shell.index('<section class="mband" style="padding-top:0" id="start">')
     how = shell[s0: shell.index('</section>', s0) + 10].replace('class="mband" style="padding-top:0" id="start"', 'class="sheet" id="start"')
     C = 314.2
     data_json = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')
     home = f"""<section class="dash" aria-label="Dashboard">
 <h1 class="dh1">Machine-learned interatomic potentials: a four-week course</h1>
-<p class="dsub">Twenty study days and two field guides, from the potential-energy surface to batteries, catalysts and drugs, with <!--NPROB--> worked problems and <!--NREF--> references. Mark each day as done and this page keeps your place. Your progress is saved in this browser only.</p>
+<p class="dsub">Twenty study days and two field guides, from the potential-energy surface to batteries, catalysts and drugs, with <!--NPROB--> worked problems and <!--NREF--> references. Two bonus units follow the electrons, if you want more. Mark each day as done and this page keeps your place. Your progress is saved in this browser only.</p>
 <div class="dgrid">
 <section class="kc today" id="today" aria-label="Up next">
 <p class="tl" id="t-label">Start here · {first['meta']}</p>
@@ -399,21 +414,23 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
 <a class="kbtn" id="t-btn" href="{slug(first['k'])}">Start {first['label']}</a>
 </section>
 <section class="kc prog" aria-label="Progress">
-<svg width="110" height="110" viewBox="0 0 120 120" role="img" aria-labelledby="ring-title"><title id="ring-title">0 of {len(days)} done, {len(days)} to go</title>
+<svg width="110" height="110" viewBox="0 0 120 120" role="img" aria-labelledby="ring-title"><title id="ring-title">0 of {len(main)} done, {len(main)} to go</title>
 <circle cx="60" cy="60" r="50" fill="none" stroke="var(--bluet)" stroke-width="14"/>
 <circle id="ring-fg" class="ring-fg" cx="60" cy="60" r="50" fill="none" stroke="var(--k)" stroke-width="14" stroke-dasharray="0 {C}" stroke-linecap="butt" transform="rotate(-90 60 60)"/>
 <text id="ring-pc" x="60" y="67" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">0%</text></svg>
-<div><p class="big" id="pg-big">0 of {len(days)} days</p><p class="small">20 days plus two field guides</p><button type="button" class="linkbtn" id="reset-progress">Clear progress</button></div>
+<div><p class="big" id="pg-big">0 of {len(main)} days</p><p class="small">20 days plus two field guides</p><button type="button" class="linkbtn" id="reset-progress">Clear progress</button></div>
 </section>
 {weekcards}
 <section class="kc resc" aria-label="Resources">
 <h2>Resources</h2>
+<div>
 <a href="learning-schemes.html">Learning schemes: a field guide →</a>
 <a href="reaction-conditions.html">Reaction conditions: a field guide →</a>
 <a href="appendices.html">Appendices A–F →</a>
 <a href="references.html">All <!--NREF--> references →</a>
 <a href="materials.html">Slides, labs and source code →</a>
 <a href="all.html">The whole course on one page →</a>
+</div>
 </section>
 </div>
 </section>

@@ -25,6 +25,8 @@ a{color:var(--blue)}
 .wk{border-radius:12px;padding:14px;border:1px solid var(--line)}
 .wk.w1,.wk.w2,.wk.w3{background:var(--panel)}
 .wk.w4{background:var(--tealt);border-color:color-mix(in srgb,var(--teal) 40%,var(--line))}
+
+.wk.w5{grid-column:1/-1;border-style:dashed;background:var(--bg)}.wk.w5 ol{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
 .wk h3{font:500 20px/1.2 Spectral,Georgia,serif;margin:0 0 2px}
 .wk .k{font-size:13px;font-weight:600;color:var(--blue)}
 .wk.w4 .k{color:var(--teal)}
@@ -472,7 +474,7 @@ body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans
 .kd b{min-width:1.9em;color:var(--todo)}.kd.done b{color:var(--k)}
 .kd .ks{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:2px 4px 2px 16px;background:linear-gradient(90deg,transparent,var(--bluet) 14px);font-size:12.5px;font-weight:600;color:var(--k);white-space:nowrap;opacity:0;transition:opacity .15s}
 .kd:hover .ks,.kd:focus-visible .ks{opacity:1}
-.resc h2{margin:0 0 8px;font-size:16.5px}
+.resc{grid-column:1/-1}.resc h2{margin:0 0 8px;font-size:16.5px}.resc div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:0 24px}
 .resc a{display:block;padding:6px 0;text-decoration:none;transition:padding-left .15s}
 .resc a:hover,.resc a:focus-visible{padding-left:6px}
 .sheet{padding-top:22px;padding-bottom:26px}

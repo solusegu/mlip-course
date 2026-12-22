@@ -31,7 +31,7 @@
     if (!next) {
       $('t-label').textContent = 'All done';
       $('t-title').innerHTML = '<a href="references.html">You have finished every day of the course</a>';
-      $('t-sum').textContent = 'Revisit any day from the weeks below, or browse the references and appendices.';
+      $('t-sum').textContent = 'Two optional bonus units are waiting below, or browse the references and appendices.';
       $('t-jump').innerHTML = ''; $('t-btn').textContent = 'Browse the references'; $('t-btn').href = 'references.html';
       return;
     }

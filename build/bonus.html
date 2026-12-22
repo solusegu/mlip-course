@@ -1,0 +1,145 @@
+<section id="week5">
+<div class="part"><div class="mwrap"><span class="pn">Bonus</span><h2>Following the electrons</h2><p>Two optional units for after Day 20. An MLIP gives you atoms and forces; these units add what it leaves out. B1 holds an electrode at a fixed potential, for electrocatalysis. B2 finds band gaps and densities of states along an MLIP trajectory, for batteries, semiconductors and photocatalysis. Take either one, in any order.</p></div></div>
+
+<article class="day special" id="b1"><div class="mwrap">
+<div class="dh"><span class="dn">B1</span><h3>Constant-potential DFT: hold the electrode where the experiment holds it</h3><span class="meta">Bonus · about 3 h</span><p class="sum">Day 18 added the electrode potential after the calculation, and the reaction-conditions guide named models that take it as an input. This unit covers the step in between: computing energies, forces and barriers at a fixed potential, which is also how you label data for a constant-potential MLIP.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of this unit you can</h4><ul><li>Estimate how far the potential drifts in a normal slab calculation.</li><li>Correct a barrier from fixed charge to fixed potential, and choose between three ways of doing it.</li><li>Write the loop that turns any DFT code into a fixed-potential one.</li><li>Plan and check a labelled data set for a constant-potential MLIP.</li></ul></div>
+<h4>Your slab does not sit at one potential</h4><p>In a normal calculation the number of electrons is fixed. When a proton lands on the surface, the new bond uses up an electron that sat on the metal. The charge on the metal changes, and its potential climbs. The surface behaves like a small capacitor: moving a charge q shifts the potential by q/C and leaves an error of about q²/2C in the energy.</p>
+<p>C grows with the area of the cell, so small cells drift most (Figure B1.1). A real electrode is wired to a potentiostat and does not drift, which corresponds to an infinitely large cell (Chan 2015).</p>
+</div>
+<div><figure class="fg"><div class="fig mtall" data-fig="b1size" style="--fh:290px;--fhm:480px"><svg role="img" aria-label="Two bar charts for copper 111 cells. The potential drifts by 0.94, 0.53, 0.24 and 0.13 volt in 3 by 3, 4 by 4, 6 by 6 and 8 by 8 cells. The error left in the barrier is 0.28, 0.16, 0.07 and 0.04 electronvolt"></svg></div><figcaption><b>Figure B1.1</b> Computed from the capacitor formula: a step that moves 0.6 e before its transition state, with 20 µF/cm². A 3 × 3 cell drifts by almost 1 V.</figcaption></figure></div></div>
+
+<div class="cols" style="margin-top:26px"><div class="prose">
+<h4>The error can change the sign of a reaction</h4><p>Figure B1.2 follows one proton-transfer step. At a fixed potential it releases 0.20 eV and has a barrier of 0.60 eV. Computed at fixed charge in a 3 × 3 cell, the same step has a barrier of 0.88 eV and appears to cost 0.59 eV, because the small slab has given up a whole electron and its potential has climbed by 1.57 V, away from reducing conditions. Nothing in the output warns you: the calculation is converged, only at the wrong potential.</p>
+<p>The charge that has moved at the transition state also tells you how the barrier responds to the electrode. At fixed potential the barrier changes by q<sub>TS</sub> per volt, here 0.6 eV for each volt. That number is the transfer coefficient of the Butler–Volmer equation.</p>
+</div>
+<div><figure class="fg"><div class="fig mtall" data-fig="b1path" style="--fh:300px;--fhm:520px"><svg role="img" aria-label="Two panels along a proton-transfer path. Left: the potential at fixed charge rises by 1.57 volt in a 3 by 3 cell and by 0.39 volt in a 6 by 6 cell, and is flat at fixed potential. Right: energy profiles. At fixed potential the barrier is 0.60 and the final state minus 0.20 electronvolt. In the 3 by 3 cell at fixed charge the barrier is 0.88 and the final state plus 0.59"></svg></div><figcaption><b>Figure B1.2</b> Computed from the capacitor formula for an example step (0.6 e moved at the transition state, 1 e at the end, 20 µF/cm²). Left: potential relative to the start. Right: energy.</figcaption></figure></div></div>
+
+<h4 style="margin-top:28px">Three ways to reach a fixed potential</h4>
+<div class="scroll"><table class="t"><thead><tr><th>Method</th><th>What you do</th><th>Cost</th><th>Use it for</th></tr></thead><tbody>
+<tr><td><b>Cell-size extrapolation</b></td><td>Repeat the barrier in larger and larger cells, then extrapolate to infinite area</td><td>High: several large barriers</td><td>Checking the other two on one simple step</td></tr>
+<tr><td><b>Charge correction</b></td><td>One barrier in a small cell, plus the surface charge and potential at the initial, transition and final states (Chan 2015). In the capacitor picture the correction is half the charge moved times the drift</td><td>Low</td><td>Simple charge transfers and screening</td></tr>
+<tr><td><b>Grand-canonical DFT</b></td><td>The code changes the number of electrons until the potential matches the target, with the balancing charge in an implicit electrolyte (Sundararaman 2017; Kastlunger 2018)</td><td>Moderate</td><td>Complex steps, forces and relaxations at fixed potential, and labels for an MLIP</td></tr></tbody></table></div>
+
+<div class="cols" style="margin-top:26px"><div class="prose">
+<h4>The potentiostat loop</h4><p>Grand-canonical DFT is a small loop around an ordinary calculation. Run the slab, read its potential from the work function, add or remove a fraction of an electron, and repeat until the potential is right. The metal's work function responds almost linearly to the extra charge (Kastlunger 2018), so a few runs are enough. Updating the capacitance from the last two runs saves more (Figure B1.3).</p>
+<p>Then use the right energy. At fixed potential, compare</p>
+<p class="eqb">Ω = E + eU N<sub>e</sub></p>
+<p>where N<sub>e</sub> is the number of excess electrons. Ω is also the energy that matches the forces, so a relaxation or an NEB at fixed potential follows Ω and not E. Check which of the two your code prints.</p>
+</div>
+<div><figure class="fg"><div class="fig mtall" data-fig="b1loop" style="--fh:300px;--fhm:520px"><svg role="img" aria-label="Two panels. Left: electrode potential against excess electrons for a 3 by 3 cell, with the runs of the loop numbered 0 to 3 closing in on minus 1 volt at 0.69 electrons. Right: distance from the target on a log scale; the loop that updates the capacitance reaches 5 millivolt after 4 runs, the one with a fixed guess after 6"></svg></div><figcaption><b>Figure B1.3</b> Computed with <a href="https://github.com/solusegu/mlip-course/blob/main/labs/potentiostat.py">labs/potentiostat.py</a>, in which a Gouy–Chapman–Stern electrode (0.1 M, 25 µF/cm² Stern layer) stands in for DFT. Target −1.0 V, tolerance 5 mV.</figcaption></figure></div></div>
+
+<div class="cols" style="margin-top:26px"><div class="prose">
+<h4>From labels to a constant-potential MLIP</h4><p>The models in the <a href="#rc">reaction-conditions guide</a> need these labels. For each frame store the positions, the potential U, the excess electrons N<sub>e</sub>, the energy Ω and the forces. Then:</p>
+<ul><li><b>Cover the range.</b> Label at three or four potentials that bracket the ones you will simulate. GC-MACE's capacitance did not extrapolate beyond its training window.</li><li><b>Check the labels against each other.</b> For one geometry at two nearby potentials, ΔΩ/ΔU must equal the average number of excess electrons. If it does not, E and Ω have been mixed up.</li><li><b>Test the response.</b> Compare the model's capacitance with DFT, not only its energies and forces.</li></ul>
+</div><div class="prose">
+<h4>A trap: fixed charge is not fixed potential turned around</h4><p>It is tempting to run at fixed charge and invert the result. For average quantities in small cells that can fail. For one Pt(111)/water cell, fixed-charge simulations gave a negative inverse capacitance over several ranges of charge, while the same data converted properly to fixed potential gave a broad positive peak near 48 µF/cm² (Hörmann 2026, preprint). Both are thermodynamically consistent. They answer different questions, so say which ensemble you used.</p>
+</div></div>
+
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1021/acs.jpclett.5b01043 | Chan &amp; Nørskov, "Electrochemical barriers made simple", <i>J. Phys. Chem. Lett.</i> 6, 2663 (2015) | the charge correction
+10.1063/1.4978411 | Sundararaman, Goddard &amp; Arias, "Grand canonical electronic density-functional theory: algorithms and applications to electrochemistry", <i>J. Chem. Phys.</i> 146, 114104 (2017) | solving DFT directly at fixed potential
+10.1021/acs.jpcc.8b02465 | Kastlunger, Lindgren &amp; Peterson, "Controlled-potential simulation of elementary electrochemical reactions: proton discharge on metal surfaces", <i>J. Phys. Chem. C</i> 122, 12771 (2018) | the solvated-jellium method
+arXiv:2612.10576 | Hörmann et al., "Ensemble-dependent interfacial capacitance of Pt(111) from fixed-charge atomistic simulations", arXiv (2026) | why the ensemble matters (preprint)
+10.1016/j.esci.2026.100642 | Bianchi et al., "Electrified metal–water interfaces at constant potential: data-efficient transfer learning for machine-learning-based molecular dynamics", <i>eScience</i> 7, 100642 (2027) | from grand-canonical labels to an MLIP
+-->
+</div>
+<div><h4>Lab: one proton, one potential</h4>
+<ol class="lab"><li>On a laptop: run <code>labs/potentiostat.py</code>, then change the target, the cell area and the first guess. When does the loop need more than five runs?</li><li>On a cluster: relax H on Cu(111) at fixed charge in 3 × 3 and 4 × 4 cells. Record the work function before and after, and compare the drift with Figure B1.1.</li><li>Repeat at a fixed potential, with GPAW's solvated-jellium extension (below) or by putting your own code inside <code>fix_potential</code>.</li><li>Compute Ω at three potentials and fit Ω(U) = Ω<sub>0</sub> − ½C(U − U<sub>0</sub>)². Compare C with 20 µF/cm², and the slope with N<sub>e</sub>.</li><li>Write the frames as training data with U, N<sub>e</sub>, Ω and forces.</li></ol>
+<pre><code># outline from GPAW's documentation: check it against your version
+from gpaw import GPAW, PW
+from gpaw.extensions import SJM
+
+sjm = SJM(potentiostat=dict(
+              target_potential=4.4,   # V, absolute scale
+              excess_electrons=0.0,   # first guess
+              tol=0.005),             # V
+          solvation=...)              # implicit water
+atoms.calc = GPAW(mode=PW(400), extensions=[sjm])
+energy = atoms.get_potential_energy()
+print(sjm.electrode_potential, sjm.excess_electrons)</code></pre></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>B1.1</b> A proton-transfer step moves 0.6 e before its transition state. Your 3 × 3 Cu(111) cell has an area of 51 Å² and 20 µF/cm². How far does the potential drift, and what cell would bring the error in the barrier below 0.05 eV?</summary><div class="sol"><p>20 µF/cm² is 0.0125 e/V per Å², so C = 0.64 e/V. The drift is 0.6/0.64 = 0.94 V, and the error is q²/2C = 0.36/1.27 = 0.28 eV.</p><p>For 0.05 eV you need C = 0.36/0.10 = 3.6 e/V, or 288 Å². That is an 8 × 8 cell. The charge correction exists to avoid it: one barrier in the small cell and three surface charges.</p></div></details>
+<details class="pb"><summary><b>B1.2</b> At fixed charge you find a barrier of 0.75 eV. The work function is 4.10 eV at the initial state and 4.63 eV at the transition state, and 0.6 e has moved. Estimate the barrier at the potential of the initial state. What is that potential on the hydrogen scale (4.44 V for the standard hydrogen electrode)?</summary><div class="sol"><p>The drift is 4.63 − 4.10 = 0.53 V. The correction is half the charge times the drift: 0.6 × 0.53/2 = 0.16 eV, so the barrier at fixed potential is about 0.75 − 0.16 = 0.59 eV.</p><p>The potential is 4.10 − 4.44 = −0.34 V vs SHE. A barrier without a potential next to it is incomplete.</p></div></details>
+<details class="pb"><summary><b>B1.3</b> Two structures are compared at U = −0.80 V, measured from the potential of zero charge. A has E = −512.30 eV and 0.10 excess electrons; B has E = −512.10 eV and 0.45. Which is more stable at this potential?</summary><div class="sol"><p>Ω = E + eU N<sub>e</sub>. For A: −512.30 − 0.08 = −512.38 eV. For B: −512.10 − 0.36 = −512.46 eV.</p><p>B is more stable by 0.08 eV, although its E is 0.20 eV higher. An MLIP trained on E instead of Ω would send the electrode to the wrong structure.</p></div></details>
+<details class="pb"><summary><b>B1.4</b> A reduction step has a barrier of 0.60 eV at 0 V, with 0.6 e moved at its transition state. What is the barrier at −0.5 V, and how much faster is the step at 300 K?</summary><div class="sol"><p>At fixed potential the barrier changes by 0.6 eV per volt, so at −0.5 V it is 0.60 − 0.30 = 0.30 eV.</p><p>The rate rises by exp(0.30/0.02585) = 1.1×10⁵. This is Butler–Volmer kinetics with a transfer coefficient of 0.6, here computed instead of assumed.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>Why does a converged slab calculation still have the wrong potential along a reaction path?</li><li>Why do larger cells reduce the error, and why is that an expensive cure?</li><li>Which energy matches the forces at fixed potential?</li><li>How can you test Ω labels for consistency without more DFT codes or experiments?</li></ul></div>
+</div>
+</div></article>
+
+<article class="day special" id="b2"><div class="mwrap">
+<div class="dh"><span class="dn">B2</span><h3>Electrons on MLIP trajectories: band gaps and densities of states</h3><span class="meta">Bonus · about 3 h</span><p class="sum">An MLIP tells you where the atoms go and nothing about the electrons. Add a second model that predicts the electrons for each snapshot, and you get band gaps, densities of states and defect levels at the temperature where a device works.</p></div>
+<div class="cols"><div class="prose">
+<div class="obj"><h4>By the end of this unit you can</h4><ul><li>Combine an MLIP trajectory with an electronic model and average the result.</li><li>Choose between a density-of-states model and a Hamiltonian model.</li><li>Recognise when a predicted density of states gives a false metal.</li><li>Say what is ready for charge carriers and excited states, and what is still research.</li></ul></div>
+<h4>Two models, two jobs</h4><p>The first model moves the atoms. The second reads each snapshot and returns electronic energies, with no self-consistent DFT. Average over snapshots and thermal motion is included. For defects in GaAs, MACE for the motion and DeepH-E3 for the electrons followed DFT's band gap across temperatures to within about 20 meV, more than 30 times faster than DFT for 432 atoms (Zhu 2026).</p>
+<p>Figure B2.1 is the same recipe small enough for a laptop. A classical potential moves 64 silicon atoms, and a textbook tight-binding model supplies the electrons. The gap shrinks as the crystal heats up, close to what is measured.</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="b2gap" style="--fh:300px"><svg role="img" aria-label="Band gap of silicon against temperature. The simulation gives 1.17, 1.07, 1.01 and 0.95 electronvolt at 0, 300, 600 and 900 kelvin. The experimental curve gives 1.17, 1.13, 1.03 and 0.92"></svg></div><figcaption><b>Figure B2.1</b> Computed with <a href="https://github.com/solusegu/mlip-course/blob/main/labs/silicon_two_models.py">labs/silicon_two_models.py</a>: Tersoff potential for the motion, sp³s* tight binding (Vogl 1983) for the electrons, 24 snapshots per temperature. Bars show the spread between snapshots. Experiment: the formula of Varshni 1967 with silicon's standard parameters. Nothing was fitted to the temperature dependence.</figcaption></figure></div></div>
+
+<div class="cols" style="margin-top:26px"><div class="prose">
+<h4>What the second model can be</h4><p>A <b>Hamiltonian model</b> predicts the matrix that DFT would have reached after its self-consistency loop. Diagonalise it and you have everything: bands, gap, wavefunctions, defect levels. Tight binding is the hand-made version, and Figure B2.2 shows the silicon bands it gives. DeepH-pack is the main software for learned ones. A demonstration model trained on 9,510 crystals reached a mean error of 1.31 meV in the matrix elements (Li 2026, preprint).</p>
+<p>A <b>density-of-states model</b> predicts only the curve. PET-MAD-DOS does this for any composition, which makes it the easiest way in; its errors are about twice those of models trained for one material (How 2026).</p>
+<p>Both inherit their functional. PBE gives silicon about half its measured gap, and a model trained on PBE reproduces that faithfully. An error of a few meV against PBE is not an error of a few meV against experiment.</p>
+</div>
+<div><figure class="fg"><div class="fig" data-fig="b2bands" style="--fh:330px"><svg role="img" aria-label="Tight-binding band structure of silicon from L through gamma to X. The top of the valence band is at gamma; the bottom of the conduction band lies 73 percent of the way from gamma to X, 1.17 electronvolt higher"></svg></div><figcaption><b>Figure B2.2</b> Computed for this course: silicon bands from the same tight-binding model. The gap is indirect, 1.17 eV, from Γ to a point 73% of the way to X. A calculation that skips that point gets the wrong gap (problem B2.2).</figcaption></figure></div></div>
+
+<div class="scroll" style="margin-top:16px"><table class="t"><thead><tr><th>You need</th><th>Second model</th><th>What it costs you</th><th>Watch out</th></tr></thead><tbody>
+<tr><td>A thermally averaged density of states, electronic heat capacity</td><td>PET-MAD-DOS, universal; fine-tune on about 100 structures</td><td>Little: public weights</td><td>Do not read the gap off the curve</td></tr>
+<tr><td>Band gap or defect level against temperature</td><td>A Hamiltonian model for your system (DeepH, HamGNN)</td><td>A few hundred DFT calculations in a local-orbital code (460 for GaAs defects)</td><td>Training cells must be large enough for the defect</td></tr>
+<tr><td>One number, such as the gap</td><td>A small network trained on that number</td><td>Labels for that property</td><td>No insight into why it changes</td></tr>
+<tr><td>A quick picture, or teaching</td><td>Tight binding</td><td>Nothing</td><td>Only for materials with published parameters</td></tr></tbody></table></div>
+
+<div class="cols" style="margin-top:26px"><div class="prose"><h4>The trap: a small error makes a metal</h4><p>Inside a gap the true density of states is exactly zero, so any error fills it. Figure B2.3 adds a smooth error of only 2% of the peak height to silicon.</p>
+<p>The Fermi level is just as fragile. It is found by counting electrons, so a count that is 2% low pushes it into the conduction band, and silicon looks like a metal. The authors of PET-MAD-DOS show the same for MgCl₂, a clear insulator. A second small network trained to read the gap cut the mean error on their test set from 0.82 to 0.24 eV.</p></div>
+<div><figure class="fg"><div class="fig" data-fig="b2dos" style="--fh:310px"><svg role="img" aria-label="Density of states of silicon near the gap. The exact curve is zero in most of the gap. The curve with a small error is above zero throughout it. A dashed line shows the Fermi level at 1.35 electronvolt, inside the conduction band, when the electron count is 2 percent low"></svg></div><figcaption><b>Figure B2.3</b> Computed for this course: silicon's density of states near the gap (broadened by 0.1 eV), exact and with a synthetic smooth error of 0.06 states/eV, 2% of its highest peak.</figcaption></figure></div></div>
+
+<div class="cols" style="margin-top:26px"><div class="prose">
+<h4>Extra electrons and holes: polarons</h4><p>In many oxides an added electron does not spread out. It sits on one metal atom, distorts the bonds around it and hops. This small polaron carries the current in TiO₂ photocatalysts and in many cathodes. An ordinary MLIP does not know which atom holds the charge. LEOPOLD adds that label, and follows hopping for nanoseconds in MgO and rutile TiO₂ (Birschitzky 2025).</p>
+<p>Can a universal model do it unaided? Only in part. In a test on oxides none kept the electron away from the defect that supplied it, and all failed for metals labelled without a Hubbard U (Korostelev 2026, preprint). So the choice of U cuts both ways. Labels without U repair oxygen adsorption on metals, as the <a href="#rc">reaction-conditions guide</a> shows, but they lose localised charge in oxides.</p>
+</div><div class="prose">
+<h4>Light: what is ready</h4><ul><li><b>Usable now:</b> absorption spectra of organic molecules. OMNI-P2x, trained on 3.1 million molecules, matched the shape of TD-DFT spectra with a mean rank correlation of 0.86 (Martyka 2026). It inherits TD-DFT's faults.</li><li><b>For specialists:</b> what a molecule does after it absorbs light. States cross, ordinary TD-DFT fails there, and the model needs multireference training data.</li><li><b>Research:</b> excited solids. A method that combines an Allegro potential with a learned Hamiltonian followed a hole in TiO₂ until it settled as a polaron after 350 fs (Zhang 2026).</li></ul>
+<p>A literature search in December 2026 found no machine-learning study of a complete photocatalytic reaction, from light to a broken bond at a solid–liquid interface.</p>
+</div></div>
+
+<div class="sect">
+<div><h4>Read</h4>
+<!--REFS
+10.1038/s41524-026-02111-z | Zhu, Rinke &amp; Egger, "Predicting temperature-dependent optoelectronic properties of semiconductor defects with equivariant neural networks", <i>npj Comput. Mater.</i> 12, 176 (2026) | the two-model recipe on GaAs defects
+10.1039/d5dd00557d | How et al., "A universal machine learning model for the electronic density of states", <i>Digital Discovery</i> 5, 1635 (2026) | PET-MAD-DOS, and the false metal
+arXiv:2601.02938 | Li et al., "DeepH-pack: a general-purpose neural network package for deep-learning electronic structure calculations", arXiv (2026) | learned Hamiltonians (preprint)
+10.1016/0022-3697(83)90064-1 | Vogl, Hjalmarson &amp; Dow, "A semi-empirical tight-binding theory of the electronic structure of semiconductors", <i>J. Phys. Chem. Solids</i> 44, 365 (1983) | the tight-binding model used here
+10.1016/0031-8914(67)90062-6 | Varshni, "Temperature dependence of the energy gap in semiconductors", <i>Physica</i> 34, 149 (1967) | the experimental formula
+10.1103/PhysRevLett.134.216301 | Birschitzky et al., "Machine learning small polaron dynamics", <i>Phys. Rev. Lett.</i> 134, 216301 (2025) | LEOPOLD
+arXiv:2610.17352 | Korostelev, Žguns &amp; Klyukin, "Can universal machine-learning interatomic potentials capture small polarons? A geometry-based benchmark in transition-metal oxides", arXiv (2026) | what universal models miss (preprint)
+10.1038/s41467-026-71380-5 | Martyka et al., "OMNI-P2x universal neural network potential for excited-state simulations", <i>Nat. Commun.</i> 17, 4949 (2026) | absorption spectra of molecules
+10.1103/9wbw-h87d | Zhang et al., "Nonadiabatic molecular dynamics on real-time excited-state surfaces via machine learning Hamiltonians", <i>Phys. Rev. Lett.</i> 137, 076905 (2026) | excited solids
+-->
+</div>
+<div><h4>Lab: silicon's gap on a laptop</h4>
+<ol class="lab"><li>Run <code>labs/silicon_two_models.py --quick</code>. Check the gap, its position and the cohesive energy against the literature before you go on.</li><li>Run the full script (two to three minutes) and plot the gap against temperature with its spread.</li><li>Use one k-point instead of four. Explain the change with Figure B2.2.</li><li>Replace the Tersoff potential with an MLIP: one line, since any ASE calculator works. Does the gap at 900 K move more than its error bar?</li><li>Optional: replace tight binding with PET-MAD-DOS, find the gap in two ways, and compare them with 1.12 eV at room temperature.</li></ol>
+<pre><code># labs/silicon_two_models.py from the course repository
+from ase.build import bulk
+from silicon_two_models import band_gap, Tersoff, SI
+
+atoms = bulk("Si", cubic=True, a=5.431).repeat(2)
+atoms.calc = Tersoff(SI)      # model 1: swap in mace_mp(...) here
+# ... run MD, then for each snapshot:
+print(band_gap(atoms))        # model 2: the electrons</code></pre></div>
+</div>
+<div class="sect">
+<div><h4>Problems</h4><div class="probs">
+<details class="pb"><summary><b>B2.1</b> A universal model predicts a finite density of states at the Fermi level of your solid electrolyte. Does it conduct electrons? Name two checks before you write that down.</summary><div class="sol"><p>Not necessarily. A small error in the total electron count, or in the density inside the gap, gives the same picture for an insulator.</p><p>First, look at the lowest density near the expected band edge and ask whether it exceeds the model's own error. Second, compute one snapshot with DFT, or use a model trained to predict the gap directly. Only a gap that closes in DFT as well is a real result.</p></div></details>
+<details class="pb"><summary><b>B2.2</b> For a perfect 64-atom silicon cell the script gives a gap of 1.54 eV with the Γ point alone and 1.17 eV with four k-points. The cell is two cubic units wide. Why is Γ alone wrong here, and what does the second k-point at half a reciprocal vector add?</summary><div class="sol"><p>In a cell two units wide, Γ stands for the primitive-cell points at 0 and 1 along Γ–X, in units of the distance to X. The conduction-band minimum sits at 0.73, between them, so Γ alone misses it and the gap comes out 0.36 eV too large.</p><p>The point at half a reciprocal vector adds 0.5 steps in the supercell, which are 0.25 and 0.75 in the same units. The second is close to 0.73. A larger cell would also work, at far greater cost.</p></div></details>
+<details class="pb"><summary><b>B2.3</b> At 600 K the gap varies by 36 meV (standard deviation) between snapshots. How many independent snapshots do you need for a standard error of 5 meV? Your snapshots are 0.1 ps apart and the gap stays correlated for 0.3 ps; how long must the run be?</summary><div class="sol"><p>(36/5)² = 52 independent snapshots.</p><p>Independent snapshots must be at least 0.3 ps apart, so 52 × 0.3 = 16 ps of MD after equilibration. Saving every 0.1 ps gives three times as many frames and no more information (Day 11).</p></div></details>
+<details class="pb"><summary><b>B2.4</b> The number of thermally excited electrons in a pure insulator scales as exp(−E<sub>g</sub>/2k<sub>B</sub>T). A model overestimates the gap of a solid electrolyte by 0.20 eV. By what factor is the electronic leakage too low at 300 K?</summary><div class="sol"><p>exp(0.20/(2 × 0.02585)) = exp(3.87) = 48. A gap error that looks small changes the predicted leakage by more than an order of magnitude. Real electrolytes also have defects, which usually dominate, so compute their levels too.</p></div></details>
+</div></div>
+<div><h4>Check yourself</h4><ul class="chk"><li>What does each of the two models do, and which one needs DFT band structures as training data?</li><li>Why can a density-of-states model with small errors still turn an insulator into a metal?</li><li>Why does the gap of silicon shrink on heating in Figure B2.1, although no electronic parameter depends on temperature?</li><li>Which kind of question about light can you answer today with a downloaded model?</li></ul></div>
+</div>
+</div></article>
+</section>

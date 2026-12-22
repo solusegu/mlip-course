@@ -1,6 +1,6 @@
 import json, re, sys, time, urllib.request, urllib.parse, html as H, concurrent.futures as cf
 src = open('build/build.py').read()
-weeks = ''.join(open(f'build/w{i}.html').read() for i in (1,2,3,4)) + open('build/schemes.html').read() + open('build/reaction_conditions.html').read() + open('build/appx.html').read()
+weeks = ''.join(open(f'build/w{i}.html').read() for i in (1,2,3,4)) + open('build/schemes.html').read() + open('build/reaction_conditions.html').read() + open('build/bonus.html').read() + open('build/appx.html').read()
 # collect key -> cite text
 pairs = {}
 for m in re.finditer(r'<!--REFS\n(.*?)-->', weeks, re.S):

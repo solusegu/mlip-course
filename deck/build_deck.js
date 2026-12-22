@@ -359,7 +359,7 @@ function checkSlide(b) {
     renderColumn(s, [P(rest, { size: 15 })], 8.0, Y0 + 0.75, 4.6);
   }
 }
-const GUIDES = { LS: ['Learning schemes', 'end of Week 2'], RC: ['Reaction conditions', 'after Day 18'] };   // field guides between the days
+const GUIDES = { LS: ['Learning schemes', 'end of Week 2'], RC: ['Reaction conditions', 'after Day 18'], B1: ['Bonus B1', 'optional, after Day 20'], B2: ['Bonus B2', 'optional, after Day 20'] };   // field guides between the days
 function dayOpener(d, obj) {
   const wk4 = d.week === 'Week 4', ls = d.dn in GUIDES;
   const col = wk4 ? C.accent3 : ls ? C.accent2 : C.accent1;
@@ -394,16 +394,20 @@ addSection('Front matter');
 }
 { // course map
   kicker = 'Course map'; badge = null;
-  const s = contentSlide('Four weeks, twenty days and a field guide');
-  const n = map.weeks.length, gap = 0.25, w = (XW - gap * (n - 1)) / n;
-  map.weeks.forEach((wk, k) => {
+  const s = contentSlide('Four weeks, twenty days, two field guides and a bonus');
+  const main = map.weeks.slice(0, 4), bonus = map.weeks[4], H = CH - 0.62;          // the bonus units get a strip under the four columns
+  const n = main.length, gap = 0.25, w = (XW - gap * (n - 1)) / n;
+  main.forEach((wk, k) => {
     const x = X0 + k * (w + gap); const col = k === 3 ? C.accent3 : C.accent1;
-    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: Y0, w, h: CH, rectRadius: 0.1, fill: { color: k === 3 ? 'E3F1EF' : C.background2 }, line: { color: k === 3 ? 'E3F1EF' : C.background2 }, objectName: wk.k });
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: Y0, w, h: H, rectRadius: 0.1, fill: { color: k === 3 ? 'E3F1EF' : C.background2 }, line: { color: k === 3 ? 'E3F1EF' : C.background2 }, objectName: wk.k });
     s.addText(wk.k, { x: x + 0.2, y: Y0 + 0.15, w: w - 0.4, h: 0.3, fontSize: 13, bold: true, color: col, margin: 0, isTextBox: true });
     s.addText(wk.h, { x: x + 0.2, y: Y0 + 0.45, w: w - 0.4, h: 0.45, fontFace: MAJ, fontSize: 19, bold: true, color: C.text1, margin: 0, isTextBox: true });
-    const items = wk.items.map(it => P([{ text: it.n + '  ', b: 1, color: k === 3 ? '0F766E' : '1D2BD8' }, { text: it.title }], { size: 13.5, after: 7 }));
+    const items = wk.items.map(it => P([{ text: it.n + '  ', b: 1, color: k === 3 ? '0F766E' : '1D2BD8' }, { text: it.title }], { size: 12.5, after: 3 }));
+    const need = items.reduce((a, p) => a + ph(p, w - 0.2) + 3 / 72, 1.0); if (need > H) throw new Error(`course map: ${wk.k} needs ${need.toFixed(2)} in, has ${H.toFixed(2)}`);
     renderColumn(s, items, x + 0.1, Y0 + 1.0, w - 0.2);
   });
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: X0, y: Y0 + H + 0.12, w: XW, h: 0.5, rectRadius: 0.1, fill: { color: C.background1 }, line: { color: C.accent1, dashType: 'dash', width: 1 }, objectName: bonus.k });
+  s.addText([{ text: `${bonus.k}  `, options: { bold: true, color: C.accent1 } }, { text: bonus.items.map(it => `${it.n} ${it.title.split(':')[0]}`).join('   ·   ') + '   (optional)', options: { color: C.text1 } }], { x: X0 + 0.15, y: Y0 + H + 0.12, w: XW - 0.3, h: 0.5, fontSize: 13, valign: 'middle', margin: 0, isTextBox: true });
 }
 { // how to use
   const how = B.find(b => b.t === 'how'); kicker = 'Before you start';

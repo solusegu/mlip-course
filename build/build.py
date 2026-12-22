@@ -59,6 +59,7 @@ _i = weeks.index('<article class="day" id="d11"'); _j = weeks.rindex('</section>
 weeks = weeks[:_j] + _ls + weeks[_j:]
 _rc = open(f'{C}/build/reaction_conditions.html').read()          # second field guide, right after Day 18
 _k = weeks.index('<article class="day app" id="d19"'); weeks = weeks[:_k] + _rc + '\n' + weeks[_k:]
+weeks += open(f'{C}/build/bonus.html').read()                          # optional units B1 and B2, after Day 20
 appx = open(f'{C}/build/appx.html').read()
 mod_fig_count = 0
 for k, (lab, (css, body, js)) in MODS.items():
@@ -133,6 +134,7 @@ props = json.load(open(f'{C}/compute/props.json'))
 water = json.load(open(f'{C}/compute/water.json')) if os.path.exists(f'{C}/compute/water.json') else None
 butane = json.load(open(f'{C}/compute/butane.json'))
 gcmc = json.load(open(f'{C}/compute/gcmc.json'))
+pot = json.load(open(f'{C}/compute/potentiostat.json')); si2 = json.load(open(f'{C}/compute/silicon_gap.json'))   # bonus units
 import math
 xs = [1000/T for T in (1000, 900, 800, 700, 600)]; noise = [0, 0.012, -0.010, 0.013, 0]
 arrp = [[round(x, 4), round(-3 - 1.76376 * x + n, 4)] for x, n in zip(xs, noise)]
@@ -142,7 +144,7 @@ datasets = [
  ('OC25', 7.8e6, 'catalysis', '7.8 M'), ('Alexandria', 5e6, 'materials', '>5 M'), ('ANI-1x', 5e6, 'molecules', '≈5 M'),
  ('SPICE 2', 2.0e6, 'molecules', '2.0 M'), ('MPtrj', 1.58e6, 'materials', '1.58 M'), ('rMD17', 1.0e6, 'molecules', '1.0 M'),
  ('MatPES', 822609, 'materials', '0.82 M'), ('QM9', 133885, 'molecules', '134 k'), ('MAD', 95595, 'materials', '96 k')]
-DATA = {'props': props, 'water': water, 'butane': butane, 'gcmc': {k: gcmc[k] for k in ('U', 'theta', 'mf', 'weak', 'strong')},
+DATA = {'props': props, 'water': water, 'butane': butane, 'gcmc': {k: gcmc[k] for k in ('U', 'theta', 'mf', 'weak', 'strong')}, 'pot': pot, 'si': si2,
         'soft': {'models': [{'n': 'MACE-MP-0', 'w': 11.18, 'B': 74.5}, {'n': 'SevenNet-0', 'w': 12.49, 'B': 93.2}, {'n': 'MACE-MPA-0', 'w': 12.68, 'B': 87.2}]},
         'datasets': [{'n': n, 'v': v, 'd': d, 'lab': l} for n, v, d, l in datasets],
         'arr': {'p': arrp, 'xr': [0.9, 3.5], 'yr': [-9.5, -4.5]}}
@@ -154,6 +156,8 @@ wk = [('w1', 'Week 1', 'Foundations', range(1, 6)), ('w2', 'Week 2', 'Building p
 dt = {int(n): t for n, t in days}
 RCLI = '<li class="sp"><a href="#rc"><span>RC</span>Catalysts at reaction conditions: a field guide</a></li>'
 mp = ''.join(f'<div class="wk {c}"><span class="k">{k}</span><h3>{t}</h3><ol>' + ''.join(f'<li><a href="#d{d}"><span>{d}</span>{dt[d]}</a></li>' + (RCLI if d == 18 else '') for d in r) + ('<li class="sp"><a href="#ls"><span>LS</span>Learning schemes: a field guide</a></li>' if c == 'w2' else '') + '</ol></div>' for c, k, t, r in wk)
+mp += ('<div class="wk w5"><span class="k">Bonus</span><h3>Following the electrons</h3><ol>'
+       + ''.join(f'<li><a href="#{k}"><span>{k.upper()}</span>{t}</a></li>' for k, t in re.findall(r'<article class="day[^"]*" id="(b\d)">.*?<h3>(.*?)</h3>', weeks, re.S)) + '</ol></div>')
 
 # ---------- assemble ----------
 shell = open(f'{C}/build/shell.html').read()

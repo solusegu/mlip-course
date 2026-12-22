@@ -40,6 +40,7 @@ PY
 echo "== 6/6 refresh the GitHub Pages site in docs/"
 python3 - "$ROOT" <<'PY'
 import re, sys, shutil, os
+sys.path.insert(0, f'{sys.argv[1]}/build'); from pages import ICON_LINKS
 c = sys.argv[1]
 page = open(f'{c}/out/mlip-course.html').read()
 m = re.match(r'\s*(<title>.*?</title>)\s*(<meta name="claude:search" content="([^"]*)">)?', page, re.S)
@@ -47,7 +48,7 @@ title, desc = m.group(1), (m.group(3) or '')
 body = page[m.end():]
 head = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n' + title + '\n'
-        + (f'<meta name="description" content="{desc}">\n' if desc else '') + '</head>\n<body>\n')
+        + (f'<meta name="description" content="{desc}">\n' if desc else '') + ICON_LINKS + '\n</head>\n<body>\n')
 back = ('<p style="margin:0;padding:10px max(5vw,16px);font:14px Inter,system-ui,sans-serif;border-bottom:1px solid #dcdfe5">'
         '<a href="index.html" style="color:#1d2bd8">← Course home</a> · the whole course on one page</p>\n')
 # the one-page version (also what the deck is built from) goes to all.html; the multi-page site from out/site/
