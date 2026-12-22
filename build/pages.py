@@ -130,6 +130,8 @@ body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans
 .foot{margin-top:28px;border-top:1px solid var(--line);background:var(--bg);padding:22px max(clamp(16px,3vw,32px),calc((100% - 1280px) / 2 + 24px)) 34px;font-size:14px;color:var(--soft)}
 .foot .mwrap{max-width:none}
 .foot p{margin:0 0 6px}
+/* nothing to see; screen readers announce the new tab */
+a[target=_blank]::after{content:"" / " (opens in a new tab)"}
 @media(max-width:820px){.sitebar .in{flex-direction:column;align-items:stretch;gap:0;min-height:0}.sitebar .brand{padding:12px 0 2px}.sitebar .links a{padding:9px 0}html{scroll-padding-top:100px}}
 @media(max-width:600px){.pager{grid-template-columns:minmax(0,1fr)}.pager .nx{grid-column:1}.dcard{grid-template-columns:minmax(0,1fr)}.prog{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.kc,.pager a,.res a,.dcard,.kd,.kd .ks,.kbtn,.donebtn,.ring-fg,.wbar i,.sitebar .links a,.jump a,.resc a{transition:none}.kc:hover,.pager a:hover,.res a:hover,.dcard:hover,.kbtn:hover,.donebtn:hover{transform:none}}
@@ -224,6 +226,23 @@ def relink(s):
     return s
 
 
+def new_tab(s, internal=False):
+    """Open links in a new tab: links to other sites always, links to other pages of this site only if `internal`.
+    Jumps within a page (#lab) and file downloads are left alone."""
+    def one(m):
+        h = re.search(r'\bhref="([^"]+)"', m.group(1))
+        if not h or 'target=' in m.group(1): return m.group(0)
+        go = h.group(1).startswith(('http://', 'https://')) or (internal and re.match(r'[\w-]+\.html', h.group(1)))
+        return f'<a{m.group(1)} target="_blank" rel="noopener">' if go else m.group(0)
+    return re.sub(r'<a\b([^>]*)>', one, s)
+
+
+def lesson_links(s):
+    """Inside a day or guide, links to other days open in a new tab too, so readers keep their place. Menus,
+    breadcrumbs, cards and Previous/Next stay in the same tab."""
+    return re.sub(r'<article class="day.*?</article>', lambda m: new_tab(m.group(0), internal=True), s, flags=re.S)
+
+
 def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
     out = f'{C}/out/site'
     shutil.rmtree(out, ignore_errors=True)
@@ -243,7 +262,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
     written = {}
 
     def page(fname, title, body, cur=None):
-        body = fill(relink(body))
+        body = lesson_links(fill(relink(body)))
         js = '\n'.join(j for k, (_, (c, b, j)) in mods.items() if j.strip() and f'class="pg-{k}"' in body)
         links = ''.join(f'<a href="{h}"' + (' class="on"' if h == cur else '') + (' aria-current="page"' if h == fname else '')
                         + f'>{t}</a>' for h, t in NAV)
@@ -257,6 +276,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
                '<a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · '
                f'<a href="all.html">Whole course on one page</a> · <a href="{REPO}">Source on GitHub</a></p></div></footer>\n'
                '<script src="assets/course.js"></script>\n<script src="assets/progress.js"></script>\n' + (f'<script>\n{js}\n</script>\n' if js else '') + '</body>\n</html>\n')
+        doc = new_tab(doc)
         open(f'{out}/{fname}', 'w').write(doc)
         written[fname] = doc
 

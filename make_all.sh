@@ -40,7 +40,7 @@ PY
 echo "== 6/6 refresh the GitHub Pages site in docs/"
 python3 - "$ROOT" <<'PY'
 import re, sys, shutil, os
-sys.path.insert(0, f'{sys.argv[1]}/build'); from pages import ICON_LINKS
+sys.path.insert(0, f'{sys.argv[1]}/build'); from pages import ICON_LINKS, new_tab
 c = sys.argv[1]
 page = open(f'{c}/out/mlip-course.html').read()
 m = re.match(r'\s*(<title>.*?</title>)\s*(<meta name="claude:search" content="([^"]*)">)?', page, re.S)
@@ -52,7 +52,7 @@ head = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
 back = ('<p style="margin:0;padding:10px max(5vw,16px);font:14px Inter,system-ui,sans-serif;border-bottom:1px solid #dcdfe5">'
         '<a href="index.html" style="color:#1d2bd8">← Course home</a> · the whole course on one page</p>\n')
 # the one-page version (also what the deck is built from) goes to all.html; the multi-page site from out/site/
-open(f'{c}/docs/all.html', 'w').write(head + back + body + '\n</body>\n</html>\n')
+open(f'{c}/docs/all.html', 'w').write(head + back + new_tab(body) + '\n</body>\n</html>\n')
 shutil.copytree(f'{c}/out/site', f'{c}/docs', dirs_exist_ok=True)
 shutil.copy(f'{c}/out/MLIP-course.pptx', f'{c}/docs/MLIP-course.pptx')
 print(f'wrote docs/: {len(os.listdir(f"{c}/out/site")) - 1} site pages, assets/, all.html and MLIP-course.pptx')

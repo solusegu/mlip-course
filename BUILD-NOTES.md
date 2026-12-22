@@ -34,6 +34,8 @@ References: a reading list is a `<!--REFS ... -->` block with one `key | citatio
 - `bonus.html`, `bonus-constant-potential.html` and `bonus-electrons.html`: the optional units. In the sources they are `<section id="week5">`; their progress is counted apart from the 20 days
 - `appendices.html` (A–F), `references.html` (G, the bibliography) and `materials.html` (slides, labs, worked modules, source code)
 
+New tabs: links in the lessons (papers, code, other days) open in a new tab; menus, breadcrumbs, cards, section jumps and Previous/Next stay in the same one. `new_tab` and `lesson_links` in `build/pages.py` add this when the pages are written, so sources need no `target`.
+
 Progress: every day page has a "Mark day as done" button. What is done is kept in the visitor's browser (localStorage, key `mlip-course-progress`) by `assets/progress.js`, which also fills the dashboard and the "Done" badges on week pages. Nothing is sent anywhere.
 
 The website's look (colours, Plus Jakarta Sans, cards on a grey page, hover states) lives in `SITE_CSS` in `build/pages.py`. It overrides the one-page course's colour tokens for the website only, so the one-page version and the deck keep their original look.
