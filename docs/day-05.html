@@ -147,7 +147,7 @@
 <h2>MACE, NequIP, Allegro and UMA compared</h2>
 <p class="sub">All four are equivariant, work on local neighbour graphs and predict an energy whose gradient gives the forces. They differ in what you get (an architecture to train or a pretrained model), how they build many-body information, how far each atom sees, and how they scale.</p>
 <div class="scroll"><table><thead><tr><th></th><th>NequIP</th><th>MACE</th><th>Allegro</th><th>UMA</th></tr></thead><tbody>
-<tr><td><b>What it is</b></td><td>Architecture you train on your data</td><td>Architecture, plus pretrained checkpoints (MACE-MP-0 and others)</td><td>Architecture you train on your data</td><td>A pretrained foundation model (eSEN backbone)</td></tr>
+<tr><td><b>What it is</b></td><td>Architecture, plus pretrained checkpoints (NequIP-OAM, 2025)</td><td>Architecture, plus pretrained checkpoints (MACE-MP-0 and others)</td><td>Architecture, plus pretrained checkpoints (Allegro-OAM, 2026)</td><td>A pretrained foundation model (eSEN backbone)</td></tr>
 <tr><td><b>Many-body terms</b></td><td>2-body tensor-product messages; higher order comes from stacking layers</td><td>ACE-style products of the summed neighbour information: 4-body per layer</td><td>Features on edges, updated from the central atom's own environment</td><td>Equivariant message passing, with a mixture of expert weights chosen per system</td></tr>
 <tr><td><b>Layers</b></td><td>Several, depending on configuration</td><td>2 by default</td><td>Several, all within one cutoff</td><td>Several</td></tr>
 <tr><td><b>How far an atom sees</b></td><td class="n">layers × r<sub>c</sub></td><td class="n">2 × r<sub>c</sub></td><td class="n">1 × r<sub>c</sub> (strictly local)</td><td class="n">layers × r<sub>c</sub></td></tr>
@@ -223,7 +223,7 @@
 <div><h4>Screening many surfaces</h4><p>Use a foundation model zero-shot (UMA with oc20, MACE-MP-0, SevenNet), then check the leading candidates with DFT.</p></div>
 <div><h4>Very little data, need uncertainty</h4><p>GAP gives Gaussian-process variances; ACE fits quickly and extrapolates gracefully. Committees work for any model.</p></div>
 <div><h4>Charged interfaces, electrochemistry</h4><p>All local models miss long-range electrostatics. Look for models with explicit charges, such as 4th-generation networks, or add a long-range term.</p></div>
-<div><h4>Magnetic oxides</h4><p>CHGNet's magnetic-moment training helps as a starting point. Keep spin settings in your DFT data consistent.</p></div>
+<div><h4>Magnetic oxides</h4><p>CHGNet's magnetic-moment training helps as a starting point, but test MD stability first: it failed in more than 85% of MD runs on about 1,500 minerals (Mannan 2026). Keep spin settings in your DFT data consistent.</p></div>
 </div>
 <p class="note" style="margin-top:24px">Years are those of each model's first main paper. "Body order of the basic unit" describes one layer or the descriptor, before nonlinearities and depth raise it further. Days 1 and 4 cover the MLIP pipeline, graphs and message passing in detail.</p>
 </div></div>

@@ -27,23 +27,25 @@
 <tr><td>Transition1x</td><td class="n">9.6 M</td><td>ωB97X/6-31G(d)</td><td>reaction paths, 10k reactions</td><td><a href="https://doi.org/10.1038/s41597-022-01870-w">Schreiner 2022</a></td></tr>
 <tr><td>OMol25</td><td class="n">&gt;100 M</td><td>ωB97M-V/def2-TZVPD</td><td>molecules, complexes, electrolytes; 83 elements</td><td><a href="https://arxiv.org/abs/2505.08762">Levine 2025</a></td></tr>
 <tr><td>MPtrj</td><td class="n">1,580,395</td><td>PBE / PBE+U</td><td>inorganic relaxation trajectories</td><td><a href="https://doi.org/10.1038/s42256-023-00716-3">Deng 2023</a></td></tr>
-<tr><td>Alexandria</td><td class="n">&gt;5 M</td><td>PBE (and others)</td><td>inorganic 3D, 2D, 1D</td><td><a href="https://doi.org/10.1016/j.mtphys.2024.101560">Schmidt 2024</a></td></tr>
+<tr><td>Alexandria</td><td class="n">&gt;5 M</td><td>PBE / PBE+U (and others)</td><td>inorganic 3D, 2D, 1D</td><td><a href="https://doi.org/10.1016/j.mtphys.2024.101560">Schmidt 2024</a></td></tr>
 <tr><td>OMat24</td><td class="n">118 M</td><td>PBE / PBE+U</td><td>inorganic, off-equilibrium</td><td><a href="https://doi.org/10.1038/s43588-026-00996-w">Barroso-Luque 2026</a></td></tr>
 <tr><td>MatPES</td><td class="n">434,712 + 387,897</td><td>PBE + r²SCAN</td><td>inorganic, sampled from MD</td><td><a href="https://arxiv.org/abs/2503.04070">Kaplan 2025</a></td></tr>
 <tr><td>MAD</td><td class="n">95,595</td><td>PBEsol</td><td>bulk, surfaces, clusters, molecular crystals</td><td><a href="https://doi.org/10.1038/s41597-025-06109-y">Mazitov 2025</a></td></tr>
 <tr><td>OC20</td><td class="n">265 M single points</td><td>RPBE</td><td>adsorbates on surfaces</td><td><a href="https://doi.org/10.1021/acscatal.0c04525">Chanussot 2021</a></td></tr>
 <tr><td>OC22</td><td class="n">9.85 M single points</td><td>PBE+U</td><td>oxide electrocatalysts</td><td><a href="https://doi.org/10.1021/acscatal.2c05426">Tran 2023</a></td></tr>
 <tr><td>OC25</td><td class="n">7.8 M</td><td>RPBE+D3</td><td>solid–liquid interfaces</td><td><a href="https://arxiv.org/abs/2509.17862">Sahoo 2025</a></td></tr>
+<tr><td>AQCat25</td><td class="n">13.5 M single points</td><td>RPBE, spin-polarised for 12 elements</td><td>adsorbates on surfaces, incl. Fe, Co, Ni; non-commercial licence</td><td><a href="https://doi.org/10.1038/s41524-026-02099-6">Allam 2026</a></td></tr>
 <tr><td>ODAC23</td><td class="n">&gt;38 M</td><td>PBE+D3</td><td>MOFs for direct air capture</td><td><a href="https://doi.org/10.1021/acscentsci.3c01629">Sriram 2024</a></td></tr>
 </tbody></table></div>
 
 <h3 id="appx-b">B. Foundation models used in this course</h3>
 <div class="scroll"><table class="t"><thead><tr><th>Model</th><th>Architecture</th><th>Training data, level</th><th class="n">Parameters</th><th>Code</th></tr></thead><tbody>
 <tr><td>MACE-MP-0 (small / medium / large)</td><td>MACE</td><td>MPtrj, PBE/PBE+U</td><td class="n">3.85 / 4.69 / 15.8 M (computed)</td><td><code>mace-torch</code></td></tr>
-<tr><td>MACE-MPA-0 medium</td><td>MACE</td><td>MPtrj + Alexandria subset, PBE</td><td class="n">9.06 M (computed)</td><td><code>mace-torch</code></td></tr>
+<tr><td>MACE-MPA-0 medium</td><td>MACE</td><td>MPtrj + Alexandria subset, PBE/PBE+U</td><td class="n">9.06 M (computed)</td><td><code>mace-torch</code></td></tr>
 <tr><td>MACE-OFF23</td><td>MACE</td><td>SPICE subset, ωB97M-D3(BJ); 10 elements, neutral</td><td>—</td><td><code>mace-torch</code></td></tr>
 <tr><td>SevenNet-0</td><td>NequIP-based</td><td>MPtrj, PBE/PBE+U</td><td class="n">842,623 (computed)</td><td><code>sevenn</code></td></tr>
 <tr><td>CHGNet</td><td>graph network with magnetic moments</td><td>MPtrj</td><td class="n">400,438</td><td><code>chgnet</code></td></tr>
+<tr><td>MACE-MATPES-PBE-0</td><td>MACE</td><td>OMat24, then MatPES-PBE (no U)</td><td>—</td><td><code>mace-torch</code></td></tr>
 <tr><td>UMA-S 1.2.1 / UMA-M 1.1</td><td>eSEN + mixture of linear experts</td><td>≈500 M structures; task picks the level</td><td class="n">6.6 M / 50 M active</td><td><code>fairchem-core</code></td></tr>
 <tr><td>ANI-2x</td><td>Behler–Parrinello type</td><td>ωB97X/6-31G(d); H C N O S F Cl, neutral</td><td>—</td><td><code>torchani</code></td></tr>
 <tr><td>AIMNet2</td><td>message passing + Coulomb + D3</td><td>ωB97M-D3; 14 elements, charged</td><td>—</td><td><code>aimnet2</code></td></tr>
@@ -55,6 +57,8 @@
 <tr><td>Structures, calculators, NEB, small MD</td><td>ASE, pymatgen</td></tr>
 <tr><td>Training</td><td>mace-torch, nequip and allegro, DeePMD-kit, fairchem, SchNetPack, pacemaker (ACE), MLIP-2/3 (MTP), QUIP/GAP</td></tr>
 <tr><td>Active learning</td><td>FLARE, DP-GEN, committee scripts</td></tr>
+<tr><td>Physics checks (Day 9)</td><td><a href="https://github.com/solusegu/mlip-course/blob/main/labs/physics_checks.py">labs/physics_checks.py</a> from this course</td></tr>
+<tr><td>Monte Carlo</td><td>ASE scripts, LAMMPS (<code>fix atom/swap</code>, <code>fix gcmc</code>), RASPA for pores</td></tr>
 <tr><td>Production MD</td><td>LAMMPS, OpenMM with openmm-ml, i-PI</td></tr>
 <tr><td>Enhanced sampling</td><td>PLUMED</td></tr>
 <tr><td>Phonons and thermal transport</td><td>phonopy, phono3py, ShengBTE</td></tr>
@@ -120,7 +124,7 @@
 <tr><td><a href="https://adicksonlab.github.io/ml4md-jb/">Machine Learning for Molecular Dynamics</a> (Dickson lab, Michigan State) · <a href="https://github.com/adicksonlab/ml4md-jb">GitHub</a></td><td>An 11-week course (2022): ML basics, generative models, MD concepts, biomolecular simulation, Markov state models, and a lab with the ANI force field.</td><td>Days 11, 19</td><td>none stated</td></tr>
 </tbody></table></div>
 <p style="margin:14px 0 2px"><b>Tutorial reviews</b></p>
-<ol class="refs"><li><a href="https://doi.org/10.1088/1361-648x/ad9657">Thiemann et al., "Introduction to machine learning potentials for atomistic simulations", <i>J. Phys.: Condens. Matter</i> 37, 073002 (2025)</a> <span class="why">— a tutorial review with a Colab notebook covering descriptors, regression, data and validation; pairs with Weeks 1–2</span></li><li><a href="https://arxiv.org/abs/2506.21935">Liu et al., "Fine-tuning universal machine-learned interatomic potentials: a tutorial on methods and applications", arXiv (2025)</a> <span class="why">— a step-by-step fine-tuning workflow with MACE-MP-0; pairs with Day 7</span></li></ol>
+<ol class="refs"><li><a href="https://doi.org/10.1088/1361-648x/ad9657">Thiemann et al., "Introduction to machine learning potentials for atomistic simulations", <i>J. Phys.: Condens. Matter</i> 37, 073002 (2025)</a> <span class="why">— a tutorial review with a Colab notebook covering descriptors, regression, data and validation; pairs with Weeks 1–2</span></li><li><a href="https://doi.org/10.1063/5.0299305">Liu et al., "Fine-tuning universal machine-learned interatomic potentials: a tutorial on methods and applications", <i>J. Appl. Phys.</i> 139, 041101 (2026)</a> <span class="why">— a step-by-step fine-tuning workflow with MACE-MP-0; pairs with Day 7</span></li></ol>
 <h4>Benchmarks and curated lists</h4>
 <div class="scroll"><table class="t res"><thead><tr><th>Resource</th><th>What you get</th><th>Pairs with</th><th>Licence</th></tr></thead><tbody>
 <tr><td><a href="https://matbench-discovery.materialsproject.org/">Matbench Discovery</a> · <a href="https://github.com/janosh/matbench-discovery">GitHub</a></td><td>A leaderboard ranking universal MLIPs on crystal stability, geometry optimisation, phonons and thermal conductivity.</td><td>Days 7, 9</td><td>MIT</td></tr>

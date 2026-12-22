@@ -8,7 +8,10 @@
 |---|---|
 | Page frame, header, styles | `build/shell.html` |
 | Week 1–4 days | `build/w1.html` … `build/w4.html` |
-| Learning schemes field guide | `build/schemes.html` |
+| Learning schemes field guide (end of week 2) | `build/schemes.html` |
+| Reaction conditions field guide (after Day 18) | `build/reaction_conditions.html` |
+| Physics checks used in Day 9 and the guide | `labs/physics_checks.py`; Table 9.1 comes from `compute/broken_models.py` |
+| Coverage figure RC.2 | `compute/gcmc.py` writes `compute/gcmc.json`, read by `build/build.py` |
 | Appendices A–G | `build/appx.html` |
 | Figures (drawn in the browser) | `build/figs.js` |
 | Worked modules | `modules/*.html` |
@@ -25,7 +28,7 @@ References: a reading list is a `<!--REFS ... -->` block with one `key | citatio
 
 - `index.html`: the dashboard (design K): the next day to study, a progress ring, a card per week with progress bars, resources, and how to use the course
 - `week-1.html` … `week-4.html`: each week's introduction and a card per day
-- `day-01.html` … `day-20.html` and `learning-schemes.html`: one page per day, with jump links to readings, lab, problems and self-check, and previous/next links
+- `day-01.html` … `day-20.html`, `learning-schemes.html` and `reaction-conditions.html`: one page per day or field guide (add another guide in `GUIDES` in `build/pages.py` and `deck/build_deck.js`), with jump links to readings, lab, problems and self-check, and previous/next links
 - `appendices.html` (A–F), `references.html` (G, the bibliography) and `materials.html` (slides, labs, worked modules, source code)
 
 Progress: every day page has a "Mark day as done" button. What is done is kept in the visitor's browser (localStorage, key `mlip-course-progress`) by `assets/progress.js`, which also fills the dashboard and the "Done" badges on week pages. Nothing is sent anywhere.

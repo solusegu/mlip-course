@@ -359,8 +359,9 @@ function checkSlide(b) {
     renderColumn(s, [P(rest, { size: 15 })], 8.0, Y0 + 0.75, 4.6);
   }
 }
+const GUIDES = { LS: ['Learning schemes', 'end of Week 2'], RC: ['Reaction conditions', 'after Day 18'] };   // field guides between the days
 function dayOpener(d, obj) {
-  const wk4 = d.week === 'Week 4', ls = d.dn === 'LS';
+  const wk4 = d.week === 'Week 4', ls = d.dn in GUIDES;
   const col = wk4 ? C.accent3 : ls ? C.accent2 : C.accent1;
   const s = newSlide('DAY');
   s.addText(d.title, { placeholder: 'title', align: 'left' });
@@ -472,7 +473,7 @@ function renderWithCards(topics) {
 }
 function processModule(label) {
   const short = label.replace(/^Worked module\s*·\s*/i, '');
-  const save = kicker; kicker = `${day.dn === 'LS' ? 'Learning schemes' : 'Day ' + day.dn} · Worked module: ${short}`;
+  const save = kicker; kicker = `${day.dn in GUIDES ? GUIDES[day.dn][0] : 'Day ' + day.dn} · Worked module: ${short}`;
   const topics = []; let cur = null;
   const ensure = () => { if (!cur) { cur = topicNew(short.charAt(0).toUpperCase() + short.slice(1)); topics.push(cur); } return cur; };
   const addVis = (t, v) => { const asp = v.pw / v.ph; if (asp >= 4) t.bands.push(v); else if (v.pw >= 1000) t.wides.push(v); else if (asp > 2.6) t.bands.push(v); else t.vis.push(v); };
@@ -521,9 +522,9 @@ for (; i < B.length; i++) {
   }
   if (b.t === 'day') {
     day = b; dayTitle = b.title;
-    const wk4 = b.week === 'Week 4', ls = b.dn === 'LS';
+    const wk4 = b.week === 'Week 4', ls = b.dn in GUIDES;
     badge = { text: b.dn, color: wk4 ? C.accent3 : ls ? C.accent2 : C.accent1, tint: wk4 ? 'E3F1EF' : ls ? C.accent6 : C.accent5 };
-    kicker = ls ? 'Learning schemes · end of Week 2' : `Day ${b.dn} · ${b.title}`;
+    kicker = ls ? GUIDES[b.dn].join(' · ') : `Day ${b.dn} · ${b.title}`;
     const obj = B[i + 1] && B[i + 1].t === 'obj' ? B[i + 1] : null;
     dayOpener(b, obj); if (obj) i++;
     // gather the day's blocks

@@ -5,7 +5,8 @@ feeds the PowerPoint, so the web course and the deck keep one source. Pages writ
 
   index.html              dashboard: up next, progress, the four weeks, resources, how to use
   week-1.html … week-4.html   one page per week: its introduction and a card per day
-  day-01.html … day-20.html   one page per day, plus learning-schemes.html (end of week 2)
+  day-01.html … day-20.html   one page per day, plus the two field guides: learning-schemes.html (end of
+                              week 2) and reaction-conditions.html (after day 18)
   appendices.html         appendices A–F
   references.html         the full bibliography (appendix G)
   materials.html          slides, labs, worked modules, one-page version, source code
@@ -27,6 +28,7 @@ html{scroll-padding-top:72px}
 body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif}
 .mh1,.dh h3,.part h2,.pageh,.appx h3,.appx h2,.mat h2,.dcard h3,.pager a span,.res a b,.wk h3,.how h4,.dh .dn,.dcard .dnum,.kh{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif!important;font-weight:700!important;letter-spacing:-.02em}
 .dh .dn{font-size:clamp(40px,5vw,60px)}
+.prose h4[style*="Spectral"]{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif!important;font-weight:700!important;font-size:22px!important;letter-spacing:-.02em}
 .mod h1,.mod h2,.mod h3,.sheet h2{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif!important;font-weight:700!important;letter-spacing:-.02em}
 /* cards: each day, week banner and page section sits on the grey page as a white card */
 .day,.part,.sheet,section.appx,section.mat,.daywrap{margin:16px max(clamp(8px,2vw,24px),calc((100% - 1280px) / 2));border:1px solid var(--line);border-radius:16px;padding-left:clamp(18px,3vw,40px)!important;padding-right:clamp(18px,3vw,40px)!important}
@@ -187,8 +189,11 @@ PROGRESS_JS = r'''// Progress for the MLIP course website: which days a visitor 
 '''
 
 
+GUIDES = {'ls': ('learning-schemes.html', 'Learning schemes'), 'rc': ('reaction-conditions.html', 'Reaction conditions')}
+
+
 def slug(k):
-    return 'learning-schemes.html' if k == 'ls' else f'day-{int(k[1:]):02d}.html'
+    return GUIDES[k][0] if k in GUIDES else f'day-{int(k[1:]):02d}.html'
 
 
 def strip(s):
@@ -198,7 +203,7 @@ def strip(s):
 def relink(s):
     """Turn the single page's in-page links into links between the site's pages."""
     s = re.sub(r'href="#d(\d+)"', lambda m: f'href="{slug("d" + m.group(1))}"', s)
-    s = s.replace('href="#ls"', 'href="learning-schemes.html"')
+    for k, (f, _) in GUIDES.items(): s = s.replace(f'href="#{k}"', f'href="{f}"')
     s = s.replace('href="#appx-g"', 'href="references.html"')
     s = re.sub(r'href="#(appx-[a-f])"', r'href="appendices.html#\1"', s)
     s = s.replace('href="#appendix"', 'href="appendices.html"')
@@ -268,9 +273,9 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
             lab = re.search(r'<h4>Lab: (.*?)</h4>', inner)
             d['lab'] = strip(lab.group(1)) if lab else None
             d['mods'] = re.findall(r'class="pg-(\w+)"', inner)
-            d['label'] = 'Learning schemes' if k == 'ls' else f'Day {d["num"]}'
+            d['label'] = GUIDES[k][1] if k in GUIDES else f'Day {d["num"]}'
             W[n]['days'].append(d); days.append(d)
-    assert len(days) == 21 and [d['k'] for d in days].count('ls') == 1, [d['k'] for d in days]
+    assert len(days) == 20 + len(GUIDES) and all([d['k'] for d in days].count(k) == 1 for k in GUIDES), [d['k'] for d in days]
 
     SECTIONS = [('<h4>Read</h4>', 'read', 'Readings'), ('<h4>Lab:', 'lab', 'Lab'),
                 ('<h4>Problems</h4>', 'problems', 'Problems'), ('<h4>Check yourself</h4>', 'check', 'Self-check')]
@@ -299,7 +304,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
     for n, w in W.items():
         cards = ''
         for d in w['days']:
-            extra = ' app' if 'app' in d['cls'] else (' special' if 'special' in d['cls'] else '')
+            extra = (' app' if 'app' in d['cls'] else '') + (' special' if 'special' in d['cls'] else '')
             cards += (f'<article class="dcard{extra}" data-k="{d["k"]}"><a class="dnum" href="{slug(d["k"])}" aria-label="{d["label"]}">{d["num"]}</a><div>'
                       f'<h3><a href="{slug(d["k"])}">{d["title"]}</a></h3><p class="meta"><span>{d["meta"]}</span><span class="badge" hidden>Done</span></p><p>{d["sum"]}</p>'
                       f'<nav class="jump" aria-label="Sections of {d["label"]}">{jumps(d, slug(d["k"]))}</nav></div></article>')
@@ -354,6 +359,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
 <ul class="refs" style="font-size:15px">{modrows}</ul>
 <h2>Code and data behind the course</h2>
 <ul class="refs" style="font-size:15px">
+<li><a href="{REPO}/blob/main/labs/physics_checks.py">labs/physics_checks.py</a> <span class="why">— nine physics checks for any MLIP, no DFT needed (Day 9), and the approach scan of the reaction-conditions guide</span></li>
 <li><a href="{tree('compute')}">compute/</a> <span class="why">— scripts and results behind the computed figures and tables (MACE, SevenNet, ASE)</span></li>
 <li><a href="{tree('research')}">research/</a> <span class="why">— research notes behind the deployment section and the "Models in use and why" tables</span></li>
 <li><a href="{tree('build')}">build/</a> <span class="why">— course sources: one file per week, figures, appendices, and the page builders</span></li>
@@ -383,7 +389,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
     data_json = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')
     home = f"""<section class="dash" aria-label="Dashboard">
 <h1 class="dh1">Machine-learned interatomic potentials: a four-week course</h1>
-<p class="dsub">Twenty study days and a field guide, from the potential-energy surface to batteries, catalysts and drugs, with <!--NPROB--> worked problems and <!--NREF--> references. Mark each day as done and this page keeps your place. Your progress is saved in this browser only.</p>
+<p class="dsub">Twenty study days and two field guides, from the potential-energy surface to batteries, catalysts and drugs, with <!--NPROB--> worked problems and <!--NREF--> references. Mark each day as done and this page keeps your place. Your progress is saved in this browser only.</p>
 <div class="dgrid">
 <section class="kc today" id="today" aria-label="Up next">
 <p class="tl" id="t-label">Start here · {first['meta']}</p>
@@ -397,12 +403,13 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
 <circle cx="60" cy="60" r="50" fill="none" stroke="var(--bluet)" stroke-width="14"/>
 <circle id="ring-fg" class="ring-fg" cx="60" cy="60" r="50" fill="none" stroke="var(--k)" stroke-width="14" stroke-dasharray="0 {C}" stroke-linecap="butt" transform="rotate(-90 60 60)"/>
 <text id="ring-pc" x="60" y="67" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">0%</text></svg>
-<div><p class="big" id="pg-big">0 of {len(days)} days</p><p class="small">20 days plus the learning-schemes guide</p><button type="button" class="linkbtn" id="reset-progress">Clear progress</button></div>
+<div><p class="big" id="pg-big">0 of {len(days)} days</p><p class="small">20 days plus two field guides</p><button type="button" class="linkbtn" id="reset-progress">Clear progress</button></div>
 </section>
 {weekcards}
 <section class="kc resc" aria-label="Resources">
 <h2>Resources</h2>
 <a href="learning-schemes.html">Learning schemes: a field guide →</a>
+<a href="reaction-conditions.html">Reaction conditions: a field guide →</a>
 <a href="appendices.html">Appendices A–F →</a>
 <a href="references.html">All <!--NREF--> references →</a>
 <a href="materials.html">Slides, labs and source code →</a>

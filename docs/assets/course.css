@@ -380,6 +380,7 @@ html{scroll-padding-top:72px}
 body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif}
 .mh1,.dh h3,.part h2,.pageh,.appx h3,.appx h2,.mat h2,.dcard h3,.pager a span,.res a b,.wk h3,.how h4,.dh .dn,.dcard .dnum,.kh{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif!important;font-weight:700!important;letter-spacing:-.02em}
 .dh .dn{font-size:clamp(40px,5vw,60px)}
+.prose h4[style*="Spectral"]{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif!important;font-weight:700!important;font-size:22px!important;letter-spacing:-.02em}
 .mod h1,.mod h2,.mod h3,.sheet h2{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif!important;font-weight:700!important;letter-spacing:-.02em}
 /* cards: each day, week banner and page section sits on the grey page as a white card */
 .day,.part,.sheet,section.appx,section.mat,.daywrap{margin:16px max(clamp(8px,2vw,24px),calc((100% - 1280px) / 2));border:1px solid var(--line);border-radius:16px;padding-left:clamp(18px,3vw,40px)!important;padding-right:clamp(18px,3vw,40px)!important}
