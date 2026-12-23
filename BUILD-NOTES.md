@@ -12,6 +12,7 @@
 | Reaction conditions field guide (after Day 18) | `build/reaction_conditions.html` |
 | Bonus units B1 and B2 (after Day 20) | `build/bonus.html`; figures from `labs/potentiostat.py` and `labs/silicon_two_models.py`, which write to `compute/` |
 | Site icon | `build/icons/`; linked from every page by `ICON_LINKS` in `build/pages.py` |
+| Cover picture (homepage, link previews, title slide) | `build/cover.py` draws `build/cover/` from the water snapshot in `compute/cover_water.json`; run it only when the picture changes |
 | Physics checks used in Day 9 and the guide | `labs/physics_checks.py`; Table 9.1 comes from `compute/broken_models.py` |
 | Coverage figure RC.2 | `compute/gcmc.py` writes `compute/gcmc.json`, read by `build/build.py` |
 | Appendices A–G | `build/appx.html` |

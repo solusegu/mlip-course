@@ -28,7 +28,7 @@ const MAJ = '+mj-lt', MONO = 'Courier New';
 
 // ---------- layouts ----------
 pres.defineSlideMaster({ title: 'COVER', background: { color: HEX.dk2 },
-  objects: [{ placeholder: { options: { name: 'title', type: 'title', x: 0.8, y: 1.0, w: 11.7, h: 1.9, fontSize: 44, bold: true, color: C.background1, valign: 'bottom', align: 'left' }, text: '' } }] });
+  objects: [{ placeholder: { options: { name: 'title', type: 'title', x: 0.8, y: 0.6, w: 6.3, h: 2.1, fontSize: 38, bold: true, color: C.background1, valign: 'bottom', align: 'left' }, text: '' } }] });
 pres.defineSlideMaster({ title: 'DIVIDER', background: { color: HEX.dk2 },
   objects: [{ placeholder: { options: { name: 'title', type: 'title', x: 0.8, y: 1.55, w: 6.4, h: 2.4, fontSize: 40, bold: true, color: C.background1, valign: 'top', align: 'left' }, text: '' } },
             { text: { text: FOOT, options: { x: 0.8, y: 7.0, w: 9, h: 0.3, fontSize: 10, color: C.accent5 } } }],
@@ -383,8 +383,11 @@ const map = B.find(b => b.t === 'map');
 const cover = B.find(b => b.t === 'cover');
 addSection('Front matter');
 { // cover
-  const s = newSlide('COVER'); s.addText(cover.title, { placeholder: 'title', align: 'left' });
-  renderColumn(s, [P(cover.lede, { size: 17, color: C.accent5 })], 0.75, 3.05, 11.8);
+  const s = newSlide('COVER');
+  s.addImage({ path: path.join(D, '..', 'build', 'cover', 'cover-deck.png'), x: SW - 6.0, y: 0, w: 6.0, h: 6.0 * 594 / 724, objectName: 'Cover picture',
+    altText: 'One water molecule, its oxygen in orange, joined by lines to its 16 neighbours inside a dashed circle that marks the 5 Å cutoff.' });
+  s.addText(cover.title, { placeholder: 'title', align: 'left' });
+  renderColumn(s, [P(cover.lede, { size: 16, color: C.accent5 })], 0.75, 2.85, 6.4);
   const n = cover.stats.length, w = (11.7 - (n - 1) * 0.3) / n;
   cover.stats.forEach((st, k) => {
     const x = 0.8 + k * (w + 0.3);

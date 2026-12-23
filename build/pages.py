@@ -93,6 +93,14 @@ body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans
 .dash{padding:28px max(clamp(8px,2vw,24px),calc((100% - 1280px) / 2)) 8px}
 .dh1{font-size:clamp(26px,3vw,32px);font-weight:700;letter-spacing:-.02em;line-height:1.2;margin:0 0 4px}
 .dsub{margin:0 0 22px;color:var(--soft);max-width:75ch}
+.hcover{position:relative;overflow:hidden;display:flex;align-items:center;min-height:300px;margin:0 0 16px;border-radius:16px;background:#0A3733;color:#fff}
+.hcover .ct{position:relative;z-index:1;width:56%;padding:34px 8px 34px 34px}
+.hcover .dh1{color:#fff;font-size:clamp(27px,3.3vw,40px);line-height:1.14;margin:0 0 12px;text-wrap:balance}
+.hcover .dsub{color:#CFE3DF;margin:0}
+.hcover figure{position:absolute;inset:0 0 0 auto;width:50%;margin:0}
+.hcover img{display:block;width:100%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 26%);mask-image:linear-gradient(90deg,transparent 0,#000 26%)}
+.hcover figcaption{position:absolute;right:12px;bottom:7px;padding:2px 9px;border-radius:8px;background:#0A3733D9;color:#E3F1EE;font-size:12.5px;line-height:1.5}
+.hcover sub{font-size:.75em;line-height:0}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;align-items:start}
 .kc{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
 .today{grid-column:1/-1;padding:22px 26px}
@@ -133,6 +141,7 @@ body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans
 /* nothing to see; screen readers announce the new tab */
 a[target=_blank]::after{content:"" / " (opens in a new tab)"}
 @media(max-width:820px){.sitebar .in{flex-direction:column;align-items:stretch;gap:0;min-height:0}.sitebar .brand{padding:12px 0 2px}.sitebar .links a{padding:9px 0}html{scroll-padding-top:100px}}
+@media(max-width:760px){.hcover{display:block;min-height:0}.hcover figure{position:static;width:auto}.hcover img{height:176px;-webkit-mask-image:none;mask-image:none}.hcover figcaption{position:static;background:none;padding:6px 20px 0}.hcover .ct{width:auto;padding:12px 20px 22px}}
 @media(max-width:600px){.pager{grid-template-columns:minmax(0,1fr)}.pager .nx{grid-column:1}.dcard{grid-template-columns:minmax(0,1fr)}.prog{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.kc,.pager a,.res a,.dcard,.kd,.kd .ks,.kbtn,.donebtn,.ring-fg,.wbar i,.sitebar .links a,.jump a,.resc a{transition:none}.kc:hover,.pager a:hover,.res a:hover,.dcard:hover,.kbtn:hover,.donebtn:hover{transform:none}}
 '''
@@ -195,6 +204,12 @@ PROGRESS_JS = r'''// Progress for the MLIP course website: which days a visitor 
 
 GUIDES = {'ls': ('learning-schemes.html', 'Learning schemes'), 'rc': ('reaction-conditions.html', 'Reaction conditions'),
           'b1': ('bonus-constant-potential.html', 'Bonus B1'), 'b2': ('bonus-electrons.html', 'Bonus B2')}
+COVER_ALT = ('One water molecule, its oxygen in orange, joined by lines to its 16 neighbours inside a dashed circle that marks the cutoff. '
+             'Molecules outside the circle are dimmed.')
+SOCIAL = (f'<meta property="og:type" content="website">\n<meta property="og:site_name" content="MLIP Course">\n'
+          '<meta property="og:image" content="https://solusegu.github.io/mlip-course/assets/cover-social.png">\n'
+          '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+          f'<meta property="og:image:alt" content="{COVER_ALT}">\n<meta name="twitter:card" content="summary_large_image">')
 ICONS = ('favicon.svg', 'favicon-32.png', 'apple-touch-icon.png')
 ICON_LINKS = ('<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">\n<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">\n'
               '<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">')
@@ -259,6 +274,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
     fonts += '\n<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">'
 
     for f in ICONS: shutil.copy(f'{C}/build/icons/{f}', f'{out}/assets/{f}')
+    for f in ('cover.svg', 'cover-social.png'): shutil.copy(f'{C}/build/cover/{f}', f'{out}/assets/{f}')
     written = {}
 
     def page(fname, title, body, cur=None):
@@ -269,6 +285,8 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
         doc = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
                '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
                f'<title>{title}</title>\n<meta name="description" content="{desc}">\n{fonts}\n'
+               f'<meta property="og:title" content="{title}">\n<meta property="og:description" content="{desc}">\n'
+               f'<meta property="og:url" content="https://solusegu.github.io/mlip-course/{"" if fname == "index.html" else fname}">\n{SOCIAL}\n'
                f'{ICON_LINKS}\n<link rel="stylesheet" href="assets/course.css">\n</head>\n<body>\n'
                f'<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html"><i aria-hidden="true">M</i>MLIP Course</a>'
                f'<div class="links">{links}</div></div></nav>\n<main>\n{body}\n</main>\n'
@@ -423,8 +441,13 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
     C = 314.2
     data_json = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')
     home = f"""<section class="dash" aria-label="Dashboard">
+<div class="hcover">
+<figure><img src="assets/cover.svg" width="720" height="560" alt="{COVER_ALT}"><figcaption>Neighbour list within the cutoff, <i>r</i><sub>c</sub> = 5 Å</figcaption></figure>
+<div class="ct">
 <h1 class="dh1">Machine-learned interatomic potentials: a four-week course</h1>
 <p class="dsub">Twenty study days and two field guides, from the potential-energy surface to batteries, catalysts and drugs, with <!--NPROB--> worked problems and <!--NREF--> references. Two bonus units follow the electrons, if you want more. Mark each day as done and this page keeps your place. Your progress is saved in this browser only.</p>
+</div>
+</div>
 <div class="dgrid">
 <section class="kc today" id="today" aria-label="Up next">
 <p class="tl" id="t-label">Start here · {first['meta']}</p>

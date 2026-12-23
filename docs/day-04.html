@@ -8,6 +8,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta property="og:title" content="Day 4: Graphs and message passing · MLIP four-week course">
+<meta property="og:description" content="A four-week, twenty-day course on machine-learned interatomic potentials (MLIPs): foundations, building and validating potentials, simulation methods and properties, and applications to batteries, electrolytes, catalysis and electrocatalysis, pharmaceuticals, molecular and materials properties. Each day has explanations with schematics and computed figures, verified references, a lab, worked sample problems and self-checks. Styled like a university course handbook in white and ultramarine.">
+<meta property="og:url" content="https://solusegu.github.io/mlip-course/day-04.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MLIP Course">
+<meta property="og:image" content="https://solusegu.github.io/mlip-course/assets/cover-social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="One water molecule, its oxygen in orange, joined by lines to its 16 neighbours inside a dashed circle that marks the cutoff. Molecules outside the circle are dimmed.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -83,7 +93,7 @@
 <div class="step"><h3>Store as COO arrays</h3><p><code>edge_index</code> (2 × E) and <code>shifts</code> (E × 3) are all the network needs. Store shifts, not vectors, so that positions and cell stay differentiable for forces and stress.</p><div class="eq">edge_index ∈ ℤ<sup>2×E</sup>,&nbsp; shifts ∈ ℤ<sup>E×3</sup></div></div>
 <div class="step"><h3>Embed the elements as node features</h3><p>Each element gets a learned vector, usually via a one-hot vector times a weight matrix. Some models add charge or spin, as UMA does for its molecular task.</p><div class="eq">h<sup>0</sup><sub>i</sub> = W · onehot(Z<sub>i</sub>)</div></div>
 <div class="step"><h3>Encode each edge's length and direction</h3><p>Expand the distance in Bessel functions <span class="m">B<sub>n</sub></span>, multiplied by a polynomial envelope <span class="m">f<sub>c</sub></span> that brings value and derivatives smoothly to zero at <span class="m">r<sub>c</sub></span>. MACE and NequIP use 8 Bessel functions. Equivariant models also expand the direction <span class="m">r̂<sub>ij</sub></span> in spherical harmonics; the l = 1 part is the unit vector itself.</p><div class="eq">B<sub>n</sub>(d) = √(2/r<sub>c</sub>) · sin(nπd/r<sub>c</sub>) / d</div><div class="eq">f<sub>c</sub>(x) = 1 − ((p+1)(p+2)/2) x<sup>p</sup> + p(p+2) x<sup>p+1</sup> − (p(p+1)/2) x<sup>p+2</sup>,&nbsp; x = d/r<sub>c</sub></div></div>
-<div class="step"><h3>Rebuild during MD, and batch many graphs</h3><p>Atoms move, so the list goes stale. Build it with a buffer, using <span class="m">r<sub>c</sub> + skin</span>, and rebuild once any atom has moved more than skin/2. For training, concatenate graphs and offset each one's indices by the atoms before it. A <code>batch</code> vector maps atoms to structures for the energy sum.</p><div class="eq">rebuild when max<sub>i</sub> |ΔR<sub>i</sub>| &gt; skin / 2</div></div>
+<div class="step"><h3>Rebuild during MD, and batch many graphs</h3><p>Atoms move, so the list goes stale. Build it with a buffer, using <span class="m">r<sub>c</sub> + skin</span>, and rebuild once any atom has moved more than skin/2. A list built with this buffer is called a Verlet neighbour list. It is separate from the velocity Verlet integrator of Day 11. For training, concatenate graphs and offset each one's indices by the atoms before it. A <code>batch</code> vector maps atoms to structures for the energy sum.</p><div class="eq">rebuild when max<sub>i</sub> |ΔR<sub>i</sub>| &gt; skin / 2</div></div>
 </div>
 </div></div>
 
