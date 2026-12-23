@@ -124,6 +124,7 @@ arXiv:2607.14486 | Bi, Wang &amp; Cheng, "Full-data accuracy with fewer labels f
 -->
 </div>
 <div><h4>Lab: three rounds of active learning</h4>
+<p class="note"><b>Computing time:</b> about 26 A100-hours (estimate). Use shorter runs for practice.</p>
 <ol class="lab"><li>Train a committee of 4 MACE models (different seeds) on your Day 6 data.</li><li>Run 20 ps of MLIP-MD at 1.5× your target temperature; compute the force standard deviation per frame.</li><li>Pick the 30 most uncertain, diverse frames; compute DFT single points; retrain.</li><li>Repeat twice; plot the maximum uncertainty and one observable against round number.</li></ol>
 <pre><code>import numpy as np
 F = np.stack([m.get_forces(at) for m in committee])   # (n_models, N, 3)

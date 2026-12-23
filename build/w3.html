@@ -245,6 +245,7 @@ dyn.run(20000)   # 10 ps</code></pre></div>
 -->
 </div>
 <div><h4>Lab: diffusion in a liquid and a solid</h4>
+<p class="note"><b>Computing time:</b> about 26 A100-hours (estimate). Use shorter runs for practice.</p>
 <ol class="lab"><li>From your Day 11 water trajectory, compute the O MSD, fit D in the linear regime, and apply the Yeh–Hummer correction.</li><li>Run Li diffusion in a solid electrolyte (for example Li₃PS₄ or Li₆PS₅Cl from the Materials Project) at 600, 700, 800 and 900 K for at least 200 ps each.</li><li>Fit E<sub>a</sub>; then run 300–400 K long enough to see hops and check the extrapolation.</li><li>Compute both tracer and collective (charge) diffusion and the Haven ratio.</li></ol>
 <pre><code>import numpy as np
 # pos: (n_frames, n_atoms, 3) unwrapped, dt_ps between frames
