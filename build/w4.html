@@ -73,6 +73,7 @@ arXiv:2405.04967 | Yang et al., "MatterSim: a deep learning atomistic model acro
 -->
 </div>
 <div><h4>Lab: conductivity of a sulfide electrolyte</h4>
+<p class="note"><b>Computing time:</b> about 92 A100-hours (estimate). Use shorter runs for practice.</p>
 <ol class="lab"><li>Take Li₃PS₄ or Li₆PS₅Cl from the Materials Project; check the lattice parameter of your model against experiment first.</li><li>Fine-tune a foundation model with 100–200 DFT frames from short AIMD at 600–900 K.</li><li>Run NVT MD on a cell of at least 1,000 atoms at 400–800 K for at least 500 ps each; compute tracer and charge diffusion.</li><li>Report σ at 300 K by direct simulation if feasible, else by Arrhenius fit with a warning; compare with experiment.</li><li>Compute the average Li intercalation voltage of LiCoO₂ from MLIP and DFT energies.</li></ol></div>
 </div>
 <div class="sect">
@@ -157,6 +158,7 @@ arXiv:2410.23679 | Devereux et al., "Performance of the MACE-MP-0 potential for 
 -->
 </div>
 <div><h4>Lab: a carbonate electrolyte</h4>
+<p class="note"><b>Computing time:</b> about 184 A100-hours (estimate). Use shorter runs for practice.</p>
 <ol class="lab"><li>Build 1 M LiPF₆ in EC:DMC (1:1 by weight) with about 2,000 atoms (Packmol).</li><li>Fine-tune a molecular foundation model (MACE-OFF or UMA omol, with charges) on 200–500 cluster or periodic DFT frames.</li><li>Run NPT to the density, then NVT for at least 2 ns; compute density, Li–O RDF and coordination number, D for each species, σ (Nernst–Einstein and collective) and t₊.</li><li>Compare with the benchmarks; report what changes if long-range terms are removed.</li></ol></div>
 </div>
 <div class="sect">
@@ -241,6 +243,7 @@ arXiv:2509.17862 | Sahoo et al., "Insights into CO dimerization at electrified C
 -->
 </div>
 <div><h4>Lab: from adsorption energies to a free-energy diagram</h4>
+<p class="note"><b>Computing time:</b> about 19 A100-hours (estimate). Use shorter runs for practice.</p>
 <ol class="lab"><li>With UMA (task oc20) or a fine-tuned model, place O, OH and OOH on all sites of a metal (111) slab; keep the lowest of each.</li><li>Check the three winners with DFT single points; report the MLIP error.</li><li>Add ZPE and entropy corrections from the literature; build the ORR and OER diagrams at U = 0 and at the limiting potential.</li><li>Run 1 ns of MLIP-MD of the clean slab with a water layer; plot water density against height and compare with the literature.</li></ol>
 <pre><code>from fairchem.core import pretrained_mlip, FAIRChemCalculator
 # fairchem-core 2.27+ needs an inference mode: "single_point" here, "md" for step 4
