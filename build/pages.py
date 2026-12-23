@@ -12,10 +12,11 @@ feeds the PowerPoint, so the web course and the deck keep one source. Pages writ
   appendices.html         appendices A–F
   references.html         the full bibliography (appendix G)
   materials.html          slides, labs, worked modules, one-page version, source code
+  assets/pictures/<id>.svg    header picture of each week, day, guide and bonus page, drawn by build/pictures.py
   assets/course.css, assets/course.js   shared styles, data and figure code
   assets/progress.js      'Mark day as done' and the dashboard's progress, kept in the browser (localStorage)
 """
-import re, os, shutil, html
+import re, os, shutil, html, json
 
 REPO = 'https://github.com/solusegu/mlip-course'
 SITE_TITLE = 'MLIP four-week course'
@@ -101,6 +102,17 @@ body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans
 .hcover img{display:block;width:100%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 26%);mask-image:linear-gradient(90deg,transparent 0,#000 26%)}
 .hcover figcaption{position:absolute;right:12px;bottom:7px;padding:2px 9px;border-radius:8px;background:#0A3733D9;color:#E3F1EE;font-size:12.5px;line-height:1.5}
 .hcover sub{font-size:.75em;line-height:0}
+/* header of the week, day, guide and bonus pages: title on the cover green, picture (build/pictures.py) at the right */
+.cov{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,38%,470px);gap:0 30px;overflow:hidden;background:#0A3733;color:#CFE3DF}
+.day{padding-top:0}.day>.cov{margin:0 calc(-1*clamp(18px,3vw,40px)) 20px;border-radius:15px 15px 0 0}
+.wkcov{margin:16px max(clamp(8px,2vw,24px),calc((100% - 1280px) / 2));border-radius:16px}
+.cov>div{align-self:center;padding:26px 0 26px clamp(18px,3vw,40px)}
+.cov p{margin:0;font-size:15.5px;line-height:1.55;max-width:62ch}.cov .ck{font-size:14px;font-weight:700;color:#5FD4C4;margin-bottom:8px}
+.cov h1{font-size:clamp(23px,2.6vw,32px);font-weight:700;letter-spacing:-.02em;line-height:1.18;color:#fff;margin:0 0 10px;text-wrap:balance}
+.cov sub{font-size:.75em;line-height:0}
+.cov img{display:block;width:100%;height:100%;aspect-ratio:2/1;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16%);mask-image:linear-gradient(90deg,transparent 0,#000 16%)}
+@media(max-width:1100px){.cov img{height:auto;align-self:center;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16%),linear-gradient(transparent 0,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 16%),linear-gradient(transparent 0,#000 12%,#000 88%,transparent);mask-composite:intersect}}
+@media(max-width:760px){.cov{display:flex;flex-direction:column}.cov img{order:-1;align-self:stretch;aspect-ratio:2.1/1;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}.cov>div{align-self:stretch;padding:8px clamp(18px,3vw,40px) 22px}}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;align-items:start}
 .kc{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
 .today{grid-column:1/-1;padding:22px 26px}
@@ -275,6 +287,14 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
 
     for f in ICONS: shutil.copy(f'{C}/build/icons/{f}', f'{out}/assets/{f}')
     for f in ('cover.svg', 'cover-social.png'): shutil.copy(f'{C}/build/cover/{f}', f'{out}/assets/{f}')
+    alt = json.load(open(f'{C}/build/pictures/alt.json'))
+    os.makedirs(f'{out}/assets/pictures')
+    for k in alt: shutil.copy(f'{C}/build/pictures/{k}.svg', f'{out}/assets/pictures/{k}.svg')
+
+    def cov(k, label, title, text, cls=''):
+        return (f'<div class="cov{cls}"><div><p class="ck">{label}</p><h1>{title}</h1><p>{text}</p></div>'
+                f'<img src="assets/pictures/{k}.svg" width="640" height="320" alt="{html.escape(alt[k])}"></div>')
+
     written = {}
 
     def page(fname, title, body, cur=None):
@@ -339,9 +359,12 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
         art = d['html']
         for h, i_, _ in SECTIONS:
             art = art.replace(h, h.replace('<h4>', f'<h4 id="{i_}">'), 1)
+        kind = 'Field guide · ' if d['k'] in ('ls', 'rc') else 'Bonus ' + d['num'] + ' · ' if d['week'] == BONUS else d['label'] + ' · '
+        m = re.match(r'(<article [^>]*>)\s*(<div class="mwrap">)\s*<div class="dh[^"]*">((?:(?!<div).)*?)</div>', art, re.S)
+        art = m.group(1) + cov(d['k'], kind + d['meta'].removeprefix('Bonus · '), re.search(r'<h3>(.*?)</h3>', m.group(3)).group(1), d['sum']) + m.group(2) + art[m.end():]
         j = jumps(d)
         if j:
-            a = art.index('<p class="sum">'); b = art.index('</div>', a) + 6
+            b = art.index('<div class="mwrap">') + len('<div class="mwrap">')
             art = art[:b] + f'\n<nav class="jump" aria-label="On this page">{j}<button type="button" class="donebtn" data-k="{d["k"]}" aria-pressed="false">Mark day as done</button></nav>' + art[b:]
         e = art.rindex('</div></article>')
         art = (art[:e] + f'<div class="daydone"><p>Finished {d["label"]}?</p><button type="button" class="donebtn" data-k="{d["k"]}" aria-pressed="false">Mark day as done</button>'
@@ -361,7 +384,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
                       f'<nav class="jump" aria-label="Sections of {d["label"]}">{jumps(d, slug(d["k"]))}</nav></div></article>')
         prev = (week(n - 1)[0], f'{week(n - 1)[1]}: {W[n - 1]["name"]}') if n > 1 else ('index.html', 'Dashboard')
         nxt = (week(n + 1)[0], f'{week(n + 1)[1]}: {W[n + 1]["name"]}') if n + 1 in W else ('references.html', 'References')
-        body = (crumbs(('index.html', 'Dashboard'), (None, week(n)[1])) + w['part'].replace('<h2>', '<h1 class="pageh" style="flex-basis:100%">', 1).replace('</h2>', '</h1>', 1)
+        body = (crumbs(('index.html', 'Dashboard'), (None, week(n)[1])) + cov(f'w{n}', week(n)[1], *re.search(r'<h2>(.*?)</h2>\s*<p>(.*?)</p>', w['part'], re.S).groups(), ' wkcov')
                 + f'<section class="wkdays"><div class="daylist">{cards}</div></section>' + pager(prev, nxt))
         page(week(n)[0], f'{week(n)[1]}: {w["name"]} · {SITE_TITLE}', body, cur=week(n)[0])
 
@@ -422,7 +445,6 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
          + pager(('references.html', 'References'), None), cur='materials.html')
 
     # ---- home: the learning dashboard ----
-    import json
     first = days[0]; main = [d for d in days if d['week'] != BONUS]
     secs = lambda d: [[i, t] for h, i, t in SECTIONS if h in d['html']]
     data = [{'k': d['k'], 'href': slug(d['k']), 'label': d['label'], 'title': d['title'], 'meta': d['meta'],

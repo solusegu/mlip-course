@@ -23,6 +23,7 @@ const HEX = THEME.colors;
 const COLMAP = { '1D2BD8': C.accent1, 'C2410C': C.accent2, '0F766E': C.accent3, '55595F': C.accent4, '14110F': C.text1 };
 const SW = 13.333, X0 = 0.6, XW = 12.133, Y0 = 1.55, Y1 = 6.85, CH = Y1 - Y0;
 const LX = 0.6, LW = 5.95, RX = 6.85, RW = 5.883; // two columns
+const BAND = 2.95;                                      // height of the navy band on a day opener; its picture is twice as wide
 const FOOT = 'Machine-learned interatomic potentials · a four-week course';
 const MAJ = '+mj-lt', MONO = 'Courier New';
 
@@ -34,7 +35,8 @@ pres.defineSlideMaster({ title: 'DIVIDER', background: { color: HEX.dk2 },
             { text: { text: FOOT, options: { x: 0.8, y: 7.0, w: 9, h: 0.3, fontSize: 10, color: C.accent5 } } }],
   slideNumber: { x: 12.23, y: 7.0, w: 0.5, h: 0.3, fontSize: 10, color: C.accent5 } });
 pres.defineSlideMaster({ title: 'DAY', background: { color: HEX.lt1 },
-  objects: [{ placeholder: { options: { name: 'title', type: 'title', x: 2.75, y: 0.75, w: 9.98, h: 1.35, fontSize: 36, bold: true, color: C.text1, valign: 'bottom', align: 'left' }, text: '' } },
+  objects: [{ rect: { x: 0, y: 0, w: SW, h: BAND, fill: { color: C.text2 } } },
+            { placeholder: { options: { name: 'title', type: 'title', x: 2.1, y: 0.3, w: 5.3, h: 1.75, fontSize: 26, bold: true, color: C.background1, valign: 'bottom', align: 'left' }, text: '' } },
             { text: { text: FOOT, options: { x: 0.6, y: 7.0, w: 9, h: 0.3, fontSize: 10, color: C.accent4 } } }],
   slideNumber: { x: 12.23, y: 7.0, w: 0.5, h: 0.3, fontSize: 10, color: C.accent4 } });
 pres.defineSlideMaster({ title: 'CONTENT', background: { color: HEX.lt1 },
@@ -360,21 +362,26 @@ function checkSlide(b) {
   }
 }
 const GUIDES = { LS: ['Learning schemes', 'end of Week 2'], RC: ['Reaction conditions', 'after Day 18'], B1: ['Bonus B1', 'optional, after Day 20'], B2: ['Bonus B2', 'optional, after Day 20'] };   // field guides between the days
+const PALT = JSON.parse(fs.readFileSync(path.join(D, '..', 'build', 'pictures', 'alt.json'), 'utf8'));
+function addPicture(s, id, x, h) { // header picture of a week, day or guide (build/pictures.py), flush with the top edge
+  s.addImage({ path: path.join(D, '..', 'build', 'pictures', id + '.jpg'), x, y: 0, w: 2 * h, h, altText: PALT[id], objectName: 'Header picture' });
+}
 function dayOpener(d, obj) {
   const wk4 = d.week === 'Week 4', ls = d.dn in GUIDES;
   const col = wk4 ? C.accent3 : ls ? C.accent2 : C.accent1;
-  const s = newSlide('DAY');
+  const s = newSlide('DAY'); addPicture(s, d.id, SW - 2 * BAND, BAND);
   s.addText(d.title, { placeholder: 'title', align: 'left' });
-  s.addText(d.dn, { x: 0.45, y: 0.55, w: 2.2, h: 1.7, fontFace: MAJ, fontSize: d.dn.length > 2 ? 64 : 96, bold: true, color: col, align: 'center', valign: 'bottom', margin: 0, isTextBox: true, objectName: 'Day number' });
-  s.addText(d.meta, { x: 2.75, y: 2.15, w: 9.98, h: 0.35, fontSize: 14, color: C.accent4, margin: [0, 4, 0, 4], isTextBox: true });
-  const sp = P(d.sum, { size: 17, color: C.text1 }); const sh = ph(sp, 9.98) + 0.1;
-  renderColumn(s, [sp], 2.75, 2.55, 9.98);
+  s.addText(d.dn, { x: 0.6, y: 0.3, w: 1.45, h: 1.75, fontFace: MAJ, fontSize: 66, bold: true, color: C.background1, align: 'left', valign: 'bottom', margin: 0, isTextBox: true, objectName: 'Day number' });
+  s.addText(d.meta, { x: 2.145, y: 2.12, w: 5.3, h: 0.35, fontSize: 14, color: C.accent5, margin: [0, 4, 0, 4], isTextBox: true });
+  const sp = P(d.sum, { size: 17, color: C.text1 }); const y0 = BAND + 0.2, sh = ph(sp, XW) + 0.1;
+  renderColumn(s, [sp], X0 - 0.1, y0, XW + 0.1);
   if (obj) {
     const items = obj.items.map(r => P(r, { bullet: true, size: 15, after: 5 }));
-    const y = Math.max(3.85, 2.55 + sh + 0.25); const h = Math.min(Y1 - y, items.reduce((a, p) => a + ph(p, 9.4), 0) + 0.75);
-    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 2.75, y, w: 9.98, h, rectRadius: 0.1, fill: { color: C.background2 }, line: { color: C.background2 }, objectName: 'Objectives' });
-    s.addText(obj.head || 'By the end of today you can', { x: 3.0, y: y + 0.15, w: 9.4, h: 0.38, fontSize: 15, bold: true, color: col, margin: 0, isTextBox: true });
-    renderColumn(s, items, 2.9, y + 0.55, 9.7);
+    const y = y0 + sh + 0.15, h = items.reduce((a, p) => a + ph(p, XW - 0.5), 0) + 0.75;
+    if (y + h > Y1 + 0.1) throw new Error(`day opener ${d.dn}: objectives end at ${(y + h).toFixed(2)} in, limit ${Y1 + 0.1}`);
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: X0, y, w: XW, h, rectRadius: 0.1, fill: { color: C.background2 }, line: { color: C.background2 }, objectName: 'Objectives' });
+    s.addText(obj.head || 'By the end of today you can', { x: X0 + 0.25, y: y + 0.15, w: XW - 0.5, h: 0.38, fontSize: 15, bold: true, color: col, margin: 0, isTextBox: true });
+    renderColumn(s, items, X0 + 0.15, y + 0.55, XW - 0.3);
   }
 }
 
@@ -520,11 +527,13 @@ for (; i < B.length; i++) {
   const b = B[i];
   if (b.t === 'week') {
     addSection(`${b.pn}: ${map.weeks.find(w => w.k === b.pn).h}`);
-    const s = newSlide('DIVIDER'); s.addText(b.h, { placeholder: 'title', align: 'left' });
+    const s = newSlide('DIVIDER'); addPicture(s, 'w' + (b.pn === 'Bonus' ? 5 : b.pn.slice(-1)), SW - 6.2, 3.1);
+    s.addText(b.h, { placeholder: 'title', align: 'left' });
     s.addText(b.pn, { x: 0.8, y: 1.0, w: 6, h: 0.45, fontSize: 16, bold: true, color: C.accent5, margin: 0, isTextBox: true });
     renderColumn(s, [P(b.p, { size: 16, color: C.accent5 })], 0.75, 4.15, 6.5);
-    const items = weekDays[b.pn].map(it => P([{ text: it.n + '   ', b: 1 }, { text: it.title }], { size: 16, color: C.background1, after: 12 }));
-    renderColumn(s, items, 7.75, 1.55, 5.0);
+    const items = weekDays[b.pn].map(it => P([{ text: it.n + '   ', b: 1 }, { text: it.title }], { size: 15, color: C.background1, after: 7 }));
+    const need = items.reduce((a, p) => a + ph(p, 5.0), 0); if (3.35 + need > Y1 + 0.05) throw new Error(`${b.pn} divider: the list of days needs ${need.toFixed(2)} in`);
+    renderColumn(s, items, 7.75, 3.35, 5.0);
     continue;
   }
   if (b.t === 'day') {
