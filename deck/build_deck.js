@@ -392,7 +392,7 @@ addSection('Front matter');
 { // cover
   const s = newSlide('COVER');
   s.addImage({ path: path.join(D, '..', 'build', 'cover', 'cover-deck.png'), x: SW - 6.0, y: 0, w: 6.0, h: 6.0 * 594 / 724, objectName: 'Cover picture',
-    altText: 'One water molecule, its oxygen in orange, joined by lines to its 16 neighbours inside a dashed circle that marks the 5 Å cutoff.' });
+    altText: 'One water molecule, its oxygen in orange, joined by lines to the oxygens around it, inside a dashed circle that marks the 5 Å cutoff.' });
   s.addText(cover.title, { placeholder: 'title', align: 'left' });
   renderColumn(s, [P(cover.lede, { size: 16, color: C.accent5 })], 0.75, 2.85, 6.4);
   const n = cover.stats.length, w = (11.7 - (n - 1) * 0.3) / n;

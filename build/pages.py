@@ -14,6 +14,7 @@ feeds the PowerPoint, so the web course and the deck keep one source. Pages writ
   materials.html          slides, labs, worked modules, one-page version, source code
   assets/pictures/<id>.svg    header picture of each week, day, guide and bonus page, drawn by build/pictures.py
   assets/course.css, assets/course.js   shared styles, data and figure code
+  assets/cover-motion.js  the moving homepage cover: build/cover-motion.js and its water trajectory (homepage only)
   assets/progress.js      'Mark day as done' and the dashboard's progress, kept in the browser (localStorage)
 """
 import re, os, shutil, html, json
@@ -102,6 +103,14 @@ body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans
 .hcover img{display:block;width:100%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 26%);mask-image:linear-gradient(90deg,transparent 0,#000 26%)}
 .hcover figcaption{position:absolute;right:12px;bottom:7px;padding:2px 9px;border-radius:8px;background:#0A3733D9;color:#E3F1EE;font-size:12.5px;line-height:1.5}
 .hcover sub{font-size:.75em;line-height:0}
+/* the moving cover (build/cover-motion.js) adds a canvas over the still picture and a pause button */
+.hcover canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 26%);mask-image:linear-gradient(90deg,transparent 0,#000 26%)}
+.hcover.live canvas{opacity:1}.hcover.live img{opacity:0;transition:opacity .3s .5s}
+.hcover figcaption,.cvp{z-index:1}.hcover.can figcaption{right:54px;bottom:12px}
+.cvp{position:absolute;right:2px;bottom:1px;width:46px;height:46px;padding:0;border:0;background:none;color:#E3F1EE;cursor:pointer}
+.cvp svg{display:block;margin:auto;width:32px;height:32px;border-radius:50%;background:#0A3733D9;box-shadow:inset 0 0 0 1.5px #CFE3DF80;fill:currentColor}
+.cvp:hover svg{background:#12504A;box-shadow:inset 0 0 0 1.5px #fff}.cvp:focus-visible{outline:none}.cvp:focus-visible svg{outline:3px solid #F2913D;outline-offset:2px}
+.cvp .pl,.cvp.off .pa{display:none}.cvp.off .pl{display:inline}
 /* header of the week, day, guide and bonus pages: title on the cover green, picture (build/pictures.py) at the right */
 .cov{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,38%,470px);gap:0 30px;overflow:hidden;background:#0A3733;color:#CFE3DF}
 .day{padding-top:0}.day>.cov{margin:0 calc(-1*clamp(18px,3vw,40px)) 20px;border-radius:15px 15px 0 0}
@@ -153,9 +162,9 @@ body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans
 /* nothing to see; screen readers announce the new tab */
 a[target=_blank]::after{content:"" / " (opens in a new tab)"}
 @media(max-width:820px){.sitebar .in{flex-direction:column;align-items:stretch;gap:0;min-height:0}.sitebar .brand{padding:12px 0 2px}.sitebar .links a{padding:9px 0}html{scroll-padding-top:100px}}
-@media(max-width:760px){.hcover{display:block;min-height:0}.hcover figure{position:static;width:auto}.hcover img{height:176px;-webkit-mask-image:none;mask-image:none}.hcover figcaption{position:static;background:none;padding:6px 20px 0}.hcover .ct{width:auto;padding:12px 20px 22px}}
+@media(max-width:760px){.hcover{display:block;min-height:0}.hcover img{height:176px;-webkit-mask-image:none;mask-image:none}.hcover figcaption{position:static;background:none;padding:6px 20px 0}.hcover .ct{width:auto;padding:12px 20px 22px}.hcover figure{position:relative;width:auto}.hcover canvas{height:176px;bottom:auto;-webkit-mask-image:none;mask-image:none}.hcover.can figcaption{padding:12px 60px 6px 20px}.cvp{right:8px;bottom:-6px}}
 @media(max-width:600px){.pager{grid-template-columns:minmax(0,1fr)}.pager .nx{grid-column:1}.dcard{grid-template-columns:minmax(0,1fr)}.prog{flex-wrap:wrap}}
-@media(prefers-reduced-motion:reduce){.kc,.pager a,.res a,.dcard,.kd,.kd .ks,.kbtn,.donebtn,.ring-fg,.wbar i,.sitebar .links a,.jump a,.resc a{transition:none}.kc:hover,.pager a:hover,.res a:hover,.dcard:hover,.kbtn:hover,.donebtn:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.hcover canvas,.hcover img,.kc,.pager a,.res a,.dcard,.kd,.kd .ks,.kbtn,.donebtn,.ring-fg,.wbar i,.sitebar .links a,.jump a,.resc a{transition:none}.kc:hover,.pager a:hover,.res a:hover,.dcard:hover,.kbtn:hover,.donebtn:hover{transform:none}}
 '''
 
 PROGRESS_JS = r'''// Progress for the MLIP course website: which days a visitor has marked as done, kept in this browser only.
@@ -216,7 +225,7 @@ PROGRESS_JS = r'''// Progress for the MLIP course website: which days a visitor 
 
 GUIDES = {'ls': ('learning-schemes.html', 'Learning schemes'), 'rc': ('reaction-conditions.html', 'Reaction conditions'),
           'b1': ('bonus-constant-potential.html', 'Bonus B1'), 'b2': ('bonus-electrons.html', 'Bonus B2')}
-COVER_ALT = ('One water molecule, its oxygen in orange, joined by lines to its 16 neighbours inside a dashed circle that marks the cutoff. '
+COVER_ALT = ('One water molecule, its oxygen in orange, joined by lines to the oxygens around it, inside a dashed circle that marks the cutoff. '
              'Molecules outside the circle are dimmed.')
 SOCIAL = (f'<meta property="og:type" content="website">\n<meta property="og:site_name" content="MLIP Course">\n'
           '<meta property="og:image" content="https://solusegu.github.io/mlip-course/assets/cover-social.png">\n'
@@ -287,6 +296,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
 
     for f in ICONS: shutil.copy(f'{C}/build/icons/{f}', f'{out}/assets/{f}')
     for f in ('cover.svg', 'cover-social.png'): shutil.copy(f'{C}/build/cover/{f}', f'{out}/assets/{f}')
+    open(f'{out}/assets/cover-motion.js', 'w').write('window.COVER_WATER = ' + open(f'{C}/compute/cover_motion.json').read() + ';\n' + open(f'{C}/build/cover-motion.js').read())
     alt = json.load(open(f'{C}/build/pictures/alt.json'))
     os.makedirs(f'{out}/assets/pictures')
     for k in alt: shutil.copy(f'{C}/build/pictures/{k}.svg', f'{out}/assets/pictures/{k}.svg')
@@ -500,7 +510,8 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
 </div>
 </section>
 {how}
-<script type="application/json" id="course-days">{data_json}</script>"""
+<script type="application/json" id="course-days">{data_json}</script>
+<script src="assets/cover-motion.js" defer></script>"""
     page('index.html', 'MLIP Four-Week Course', home, cur='index.html')
 
     # ---- check: every link to another page or anchor in the site resolves ----
