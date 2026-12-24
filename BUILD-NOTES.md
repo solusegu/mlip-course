@@ -2,6 +2,36 @@
 
 **Rule: every update goes into both the web course and the PowerPoint.** `./make_all.sh` enforces it: it fails if the deck is missing any problem or reference the course has.
 
+## Build
+
+Needs Python 3.9+, Node 18+, and once:
+
+```bash
+npm install
+npx playwright install chromium
+pip install python-pptx
+```
+
+Then, after editing any source:
+
+```bash
+./make_all.sh
+```
+
+This rebuilds the website, the one-page version and the deck from the same sources, and refreshes `docs/`. It also checks the pages on desktop and phone, the links between pages, and that every problem and reference in the course is in the deck. Edit the sources, never `out/` or `docs/`.
+
+To re-check every reference against Crossref and arXiv (needs network):
+
+```bash
+python3 build/checkrefs.py
+```
+
+Redrawing the pictures (`build/cover.py`, `build/pictures.py`) or the cover's water (`compute/cover_motion.py`) also needs numpy, scipy, ase, rdkit and contourpy.
+
+## Publish
+
+GitHub Pages serves `docs/` from the `main` branch, so pushing to `main` updates the website within a few minutes. In a copy of this repository, turn it on under **Settings → Pages → Deploy from a branch**, branch `main`, folder `/docs`.
+
 ## Where to edit
 
 | What | File |
