@@ -45,4 +45,3 @@ To edit or rebuild the course, see [BUILD-NOTES.md](BUILD-NOTES.md).
 
 Found a mistake or have a question? [Open an issue](https://github.com/solusegu/mlip-course/issues).
 
-Made by [@solusegu](https://github.com/solusegu).
