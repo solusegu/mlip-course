@@ -32,8 +32,10 @@
 <tr><td>MACE-MATPES-PBE-0</td><td>MACE</td><td>OMat24, then MatPES-PBE (no U)</td><td>—</td><td><code>mace-torch</code></td></tr>
 <tr><td>UMA-S 1.2.1 / UMA-M 1.1</td><td>eSEN + mixture of linear experts</td><td>≈500 M structures; task picks the level</td><td class="n">6.6 M / 50 M active</td><td><code>fairchem-core</code></td></tr>
 <tr><td>ANI-2x</td><td>Behler–Parrinello type</td><td>ωB97X/6-31G(d); H C N O S F Cl, neutral</td><td>—</td><td><code>torchani</code></td></tr>
-<tr><td>AIMNet2</td><td>message passing + Coulomb + D3</td><td>ωB97M-D3; 14 elements, charged</td><td>—</td><td><code>aimnet2</code></td></tr>
-<tr><td>PET-MAD</td><td>point-edge transformer</td><td>MAD, PBEsol</td><td>—</td><td><a href="https://doi.org/10.1038/s41467-025-65662-7">Mazitov 2025</a></td></tr>
+<tr><td>AIMNet2</td><td>message passing + Coulomb + D3</td><td>ωB97M-D3; 14 elements, charged</td><td>—</td><td><code>aimnet</code></td></tr>
+<tr><td>MACE-POLAR-1</td><td>MACE + polarisable electrostatics</td><td>OMol25, ωB97M-V; 83 elements, charge, spin and field</td><td>—</td><td><code>mace-torch</code></td></tr>
+<tr><td>MACE-Field</td><td>MACE + electric field</td><td>MACE-MH-1 fine-tuned on dielectric data</td><td>—</td><td><code>mace-field-torch</code></td></tr>
+<tr><td>PET-MAD</td><td>point-edge transformer</td><td>MAD, PBEsol (PET-MAD-2: r²SCAN, 102 elements)</td><td>—</td><td><a href="https://doi.org/10.1038/s41467-025-65662-7">Mazitov 2025</a></td></tr>
 </tbody></table></div>
 
 <h3 id="appx-c">C. Software</h3>
@@ -136,8 +138,8 @@
 <tr><td>17</td><td><a href="https://atomistic-cookbook.org/examples/water-ir-spectrum/water-ir-spectrum.html">Machine-learned dipoles and the IR spectrum of water</a></td></tr>
 <tr><td>19</td><td><a href="https://atomistic-cookbook.org/examples/ml-mm/ml-mm.html">ML/MM simulations with GROMACS</a></td></tr>
 </tbody></table></div>
-<h4>Documentation for the tools in the labs</h4>
-<p><a href="https://ase-lib.org/">ASE</a> · <a href="https://nequip.readthedocs.io/">NequIP and Allegro</a> · <a href="https://fair-chem.github.io/">fairchem (UMA)</a> · <a href="https://matgl.ai/">MatGL</a> · <a href="https://schnetpack.readthedocs.io/">SchNetPack</a> · <a href="https://mir-group.github.io/flare/">FLARE</a> · <a href="https://github.com/openmm/openmm-ml">openmm-ml</a> · <a href="https://ipi-code.org/">i-PI</a> · <a href="https://www.plumed-tutorials.org/">PLUMED tutorials</a> · <a href="https://phonopy.github.io/phonopy/">phonopy</a> · <a href="https://docs.lammps.org/Packages_details.html">LAMMPS packages</a></p>
+<h4>Documentation for the tools and models</h4>
+<p><a href="https://ase-lib.org/">ASE</a> · <a href="https://nequip.readthedocs.io/">NequIP and Allegro</a> · <a href="https://facebookresearch.github.io/fairchem/uma">fairchem (UMA)</a> · <a href="https://mace-docs.readthedocs.io/">MACE</a> · <a href="https://mace-field.readthedocs.io/">MACE-Field</a> · <a href="https://github.com/orbital-materials/orb-models">Orb</a> · <a href="https://isayevlab.github.io/aimnetcentral/">AIMNet2</a> · <a href="https://so3lr.github.io/">SO3LR</a> · <a href="https://gracemaker.readthedocs.io/">GRACE</a> · <a href="https://lab-cosmo.github.io/upet/latest/">PET-MAD</a> · <a href="https://matgl.ai/">MatGL</a> · <a href="https://schnetpack.readthedocs.io/">SchNetPack</a> · <a href="https://mir-group.github.io/flare/">FLARE</a> · <a href="https://github.com/openmm/openmm-ml">openmm-ml</a> · <a href="https://ipi-code.org/">i-PI</a> · <a href="https://www.plumed-tutorials.org/">PLUMED tutorials</a> · <a href="https://phonopy.github.io/phonopy/">phonopy</a> · <a href="https://docs.lammps.org/Packages_details.html">LAMMPS packages</a></p>
 
 <h3 id="appx-g">G. Bibliography</h3>
 <p class="note" style="margin:0 0 10px">Every reference cited on this page, alphabetical. DOIs were checked against Crossref and arXiv identifiers on arXiv in December 2026.</p>

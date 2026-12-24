@@ -100,6 +100,26 @@ CITEFULL = {
  '10.1038/s41467-026-78736-x': 'Simm et al., "SimPoly: simulation of polymers with machine learning force fields derived from first principles", <i>Nat. Commun.</i> 17, 12509 (2026)',
  '10.1073/pnas.1815117116': 'Cheng et al., "Ab initio thermodynamics of liquid and solid water", <i>PNAS</i> 116, 1110 (2019)',
  '10.1103/physrevlett.126.236001': 'Zhang et al., "Phase diagram of a deep potential water model", <i>Phys. Rev. Lett.</i> 126, 236001 (2021)',
+ # model documentation and check values used in Days 7, 9, 10 and 16-19
+ 'https://facebookresearch.github.io/fairchem/uma': 'Meta FAIR Chemistry, "UMA models", fairchem documentation (read December 2026)',
+ 'https://mace-docs.readthedocs.io/en/latest/guide/polar_mace.html': 'MACE developers, "Electrostatic MACE", MACE documentation (read December 2026)',
+ 'https://github.com/acesuit/mace/releases/tag/v0.3.17': 'MACE developers, "MACE v0.3.17 release notes", GitHub (2026)',
+ 'https://github.com/acesuit/mace-foundations': 'MACE developers, "MACE foundation models", GitHub (read December 2026)',
+ 'https://github.com/orbital-materials/orb-models/blob/main/models.md': 'Orbital Materials, "Pretrained models", orb-models documentation (read December 2026)',
+ 'https://github.com/orbital-materials/orb-models': 'Orbital Materials, "orb-models", GitHub (read December 2026)',
+ 'https://isayevlab.github.io/aimnetcentral/models/guide/': 'Isayev Lab, "Model selection guide", AIMNet2 documentation (read December 2026)',
+ 'https://isayevlab.github.io/aimnetcentral/models/aimnet2nse/': 'Isayev Lab, "AIMNet2-NSE", AIMNet2 documentation (read December 2026)',
+ 'https://isayevlab.github.io/aimnetcentral/models/aimnet2pd/': 'Isayev Lab, "AIMNet2-Pd", AIMNet2 documentation (read December 2026)',
+ 'https://isayevlab.github.io/aimnetcentral/models/aimnet2_rxn/': 'Isayev Lab, "AIMNet2-rxn", AIMNet2 documentation (read December 2026)',
+ 'https://so3lr.github.io/usage/ase/': 'SO3LR developers, "ASE calculator", SO3LR documentation (read December 2026)',
+ 'https://mace-field.readthedocs.io/en/latest/guide/ase-calculator.html': 'MACE-Field developers, "ASE calculator", MACE-Field documentation (read December 2026)',
+ 'https://github.com/nilsgoe/mace-mdp': 'Gönnheimer et al., "MACE-MDP: a general dipole and polarizability model for organic molecules and materials", code and ChemRxiv preprint (2026)',
+ 'https://github.com/cedergrouphub/chgnet': 'Ceder Group, "CHGNet", GitHub (read December 2026)',
+ 'https://gracemaker.readthedocs.io/en/latest/gracemaker/uq/': 'GRACE developers, "Uncertainty quantification", gracemaker documentation (read December 2026)',
+ 'https://lab-cosmo.github.io/upet/latest/usage/ase.html': 'COSMO laboratory, "ASE", UPET documentation (read December 2026)',
+ 'https://www.osti.gov/biblio/5239773': 'Bunker &amp; Sears, "Analysis of the laser photoelectron spectrum of CH₂⁻", <i>J. Chem. Phys.</i> 83 (1985)',
+ '10.1103/physreva.55.2036': 'Smith, Kim &amp; Lineberger, "High-resolution threshold photodetachment spectroscopy of OH⁻", <i>Phys. Rev. A</i> 55, 2036 (1997)',
+ 'arxiv:2611.06237': 'Kabylda et al., "SO3LR Tauri: generally applicable force fields for reactive (bio)molecular simulations covering the periodic table", arXiv (2026)',
 }
 def cite(m):
     key, text = [x.strip() for x in m.group(1).split('|', 1)]

@@ -167,7 +167,7 @@ td.n{white-space:nowrap}
 <p class="use">Code: orb-models.</p></div>
 <div class="card"><svg data-k="uma" viewBox="0 0 300 180" role="img" aria-label="Several sets of expert weights mixed by coefficients chosen from the system's elements, task, charge and spin, giving one equivariant network for that system"></svg>
 <h3>UMA</h3><p class="yr">Meta FAIR Chemistry, 2025</p>
-<p>An equivariant backbone (eSEN) with a mixture of linear experts: for each system, expert weight sets are blended by coefficients computed from its composition, task, charge and spin. Only some parameters are active per input. The task picks the DFT level: oc20 for catalysis.</p>
+<p>An equivariant backbone (eSEN) with a mixture of linear experts: for each system, expert weight sets are blended by coefficients computed from its composition and task, and for the omol task also from its charge and spin. Only some parameters are active per input. The task picks the DFT level: oc20 for catalysis.</p>
 <div class="eq">W = Σ<sub>k</sub> α<sub>k</sub>(Z, task, q, s) W<sub>k</sub></div>
 <div class="pc"><b class="g">Strong</b><span>One model across molecules, materials, catalysts and MOFs; oc20, oc22 and oc25 tasks for catalysis.</span><b class="w">Watch</b><span>Tasks use different levels of theory, so never mix their energies; weights are gated on Hugging Face.</span></div>
 <p class="use">Code: fairchem-core.</p></div>
@@ -191,7 +191,7 @@ td.n{white-space:nowrap}
 <div class="pick" style="margin-top:26px">
 <div><h4>NequIP vs MACE: where many-body physics comes from</h4><p>NequIP's messages are 2-body, so it builds higher-order interactions through depth. MACE multiplies the summed neighbour information inside each layer (correlation order 3, so 4-body), which is why two layers are usually enough and the model stays fast.</p></div>
 <div><h4>NequIP vs Allegro: accuracy against scaling</h4><p>Allegro keeps the equivariant machinery but drops atom-to-atom message passing, so an atom's energy depends only on atoms within one cutoff. In multi-GPU MD each GPU then needs only a thin boundary layer from its neighbours. The cost is that nothing beyond r<sub>c</sub> is seen.</p></div>
-<div><h4>Trained by you vs pretrained</h4><p>You train NequIP, MACE or Allegro on your own DFT, or fine-tune MACE from MACE-MP-0. UMA arrives trained on hundreds of millions of structures; the task picks the DFT level (oc20 for catalysis, omat for bulk, omol for molecules), so never compare energies across tasks.</p></div>
+<div><h4>Trained by you vs pretrained</h4><p>You train NequIP, MACE or Allegro on your own DFT, or fine-tune MACE from MACE-MP-0. UMA arrives trained on hundreds of millions of structures; the task picks the DFT level (oc20 for catalysis, omat for bulk, omol for molecules; Day 7 lists all seven), so never compare energies across tasks.</p></div>
 </div>
 <p class="note" style="margin-top:18px">A common question is why Allegro over NequIP. The answer: similar accuracy with strict locality that scales to large interface and nanoparticle simulations, as long as the cutoff covers the relevant physics.</p>
 </div></div>
