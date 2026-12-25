@@ -20,6 +20,14 @@ feeds the PowerPoint, so the web course and the deck keep one source. Pages writ
 import re, os, shutil, html, json
 
 REPO = 'https://github.com/solusegu/mlip-course'
+# Colab notebooks (build/nb/, made by build/notebooks.py) for the labs, by course id
+NOTEBOOKS = {**{f'd{n}': f'day-{n:02d}' for n in range(1, 20)}, 'ls': 'guide-fine-tuning', 'rc': 'guide-reaction-conditions', 'b1': 'bonus-1', 'b2': 'bonus-2'}
+
+
+def colab(k, text='Open in Colab', name=None):
+    name = name or NOTEBOOKS[k]
+    assert os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'notebooks', f'{name}.ipynb')), f'missing notebook {name}'
+    return f'<a href="https://colab.research.google.com/github/solusegu/mlip-course/blob/main/notebooks/{name}.ipynb">{text}</a>'
 SITE_TITLE = 'MLIP four-week course'
 NAV = [('index.html', 'Dashboard'), ('week-1.html', 'Week 1'), ('week-2.html', 'Week 2'), ('week-3.html', 'Week 3'),
        ('week-4.html', 'Week 4'), ('bonus.html', 'Bonus'), ('references.html', 'References'), ('appendices.html', 'Appendices'),
@@ -87,6 +95,9 @@ body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans
 .mat h2{font-size:clamp(22px,2.4vw,26px);margin:30px 0 10px}
 .pageh{font-size:clamp(28px,3.4vw,40px);line-height:1.1;margin:0 0 8px}
 /* mark-as-done */
+.colab{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 14px}
+.colab a{font-size:14px;font-weight:600;border-radius:10px;padding:7px 13px;text-decoration:none;color:var(--k);background:var(--bluet);transition:box-shadow .15s}
+.colab a:hover,.colab a:focus-visible{box-shadow:inset 0 0 0 1.5px var(--k)}
 .donebtn{font:inherit;font-size:14px;font-weight:600;border:0;border-radius:10px;padding:9px 16px;background:var(--k);color:var(--bg);cursor:pointer;transition:background-color .15s,transform .15s}
 .donebtn:hover,.donebtn:focus-visible{background:var(--kdark);transform:translateY(-1px)}
 .donebtn.done{background:var(--bluet);color:var(--k)}
@@ -380,6 +391,9 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
         art = d['html']
         for h, i_, _ in SECTIONS:
             art = art.replace(h, h.replace('<h4>', f'<h4 id="{i_}">'), 1)
+        if d['lab'] and d['k'] in NOTEBOOKS:
+            e = art.index('</h4>', art.index('<h4 id="lab">')) + 5
+            art = art[:e] + f'\n<p class="colab">{colab(d["k"])}{colab("d10", "UMA version", "day-10-uma") if d["k"] == "d10" else ""}<span class="note">A ready-made notebook that runs in your browser, with short settings.</span></p>' + art[e:]
         kind = 'Field guide · ' if d['k'] in ('ls', 'rc') else 'Bonus ' + d['num'] + ' · ' if d['week'] == BONUS else d['label'] + ' · '
         m = re.match(r'(<article [^>]*>)\s*(<div class="mwrap">)\s*<div class="dh[^"]*">((?:(?!<div).)*?)</div>', art, re.S)
         art = m.group(1) + cov(d['k'], kind + d['meta'].removeprefix('Bonus · '), re.search(r'<h3>(.*?)</h3>', m.group(3)).group(1), d['sum']) + m.group(2) + art[m.end():]
@@ -429,7 +443,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
 
     # ---- materials ----
     labs = ''.join(f'<tr><td class="n"><a href="{slug(d["k"])}">{d["label"]}</a></td><td><a href="{slug(d["k"])}#lab">{d["lab"]}</a></td>'
-                   f'<td>{d["title"]}</td></tr>' for d in days if d['lab'])
+                   f'<td>{d["title"]}</td><td class="n">{colab(d["k"], "Open") if d["k"] in NOTEBOOKS else ""}</td></tr>' for d in days if d['lab'])
     modrows = ''
     for k, (lab, _) in mods.items():
         where = [d for d in days if k in d['mods']]
@@ -448,7 +462,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
 </div>
 <h2>Labs</h2>
 <p class="note" style="margin:0 0 10px">Each day has a hands-on lab of about 1.5–2 hours. Software is listed on the <a href="index.html#start">overview</a> and in <a href="appendices.html#appx-c">Appendix C</a>.</p>
-<div class="scroll"><table class="t"><thead><tr><th>Day</th><th>Lab</th><th>Topic of the day</th></tr></thead><tbody>{labs}</tbody></table></div>
+<div class="scroll"><table class="t"><thead><tr><th>Day</th><th>Lab</th><th>Topic of the day</th><th>Colab</th></tr></thead><tbody>{labs}</tbody></table></div>
 <h2>Worked modules</h2>
 <p class="note" style="margin:0 0 10px">Four longer, interactive walk-throughs inside the week 1 days.</p>
 <ul class="refs" style="font-size:15px">{modrows}</ul>

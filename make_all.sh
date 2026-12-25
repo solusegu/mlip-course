@@ -6,7 +6,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
-echo "== 1/6 build the web course"
+echo "== 1/6 build the Colab notebooks and the web course"
+python3 build/notebooks.py
 python3 build/build.py "$ROOT"
 
 echo "== 2/6 render check of the web course (desktop, phone, dark) and of every site page"

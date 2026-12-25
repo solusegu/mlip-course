@@ -26,7 +26,7 @@
 -->
 </div>
 <div><h4>Lab: an equation of state with a foundation model</h4>
-<ol class="lab"><li>Create the environment: <code>pip install mace-torch ase phonopy</code> (Python 3.11+).</li><li>Load MACE-MP-0 as an ASE calculator and compute E(a) for fcc Cu at 13 lattice constants within ±6% of 3.615 Å.</li><li>Fit Birch–Murnaghan with <code>ase.eos.EquationOfState</code>; report a<sub>0</sub> and B.</li><li>Repeat for one material from your own research, and for a second model (MACE-MPA-0 or CHGNet).</li></ol>
+<ol class="lab"><li>Create the environment: <code>pip install "torch&lt;2.16" mace-torch ase phonopy</code> (Python 3.11+). The limit is there because mace-torch 0.3.17 does not load with PyTorch 2.16.</li><li>Load MACE-MP-0 as an ASE calculator and compute E(a) for fcc Cu at 13 lattice constants within ±6% of 3.615 Å.</li><li>Fit Birch–Murnaghan with <code>ase.eos.EquationOfState</code>; report a<sub>0</sub> and B.</li><li>Repeat for one material from your own research, and for a second model (MACE-MPA-0 or CHGNet).</li></ol>
 <pre><code>from ase.build import bulk
 from ase.eos import EquationOfState
 from ase.units import kJ

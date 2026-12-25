@@ -507,7 +507,7 @@ table.t td.n,table.t th.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 <ol class="refs"><li><a href="https://doi.org/10.1103/PhysRevLett.98.146401" target="_blank" rel="noopener">Behler & Parrinello, <i>Phys. Rev. Lett.</i> 98, 146401 (2007)</a> <span class="why">— the first high-dimensional neural-network potential; read for the E = ΣE<sub>i</sub> idea</span></li><li><a href="https://doi.org/10.1021/acs.chemrev.0c01111" target="_blank" rel="noopener">Unke et al., "Machine learning force fields", <i>Chem. Rev.</i> 121, 10142 (2021)</a> <span class="why">— sections on locality, symmetry and forces</span></li><li><a href="https://doi.org/10.1002/adma.201902765" target="_blank" rel="noopener">Deringer, Caro &amp; Csányi, <i>Adv. Mater.</i> 31, 1902765 (2019)</a> <span class="why">— materials-science perspective with case studies</span></li><li><a href="https://doi.org/10.1016/j.cossms.2025.101214" target="_blank" rel="noopener">Jacobs et al., "A practical guide to machine learning interatomic potentials", <i>Curr. Opin. Solid State Mater. Sci.</i> 35, 101214 (2025)</a> <span class="why">— current status and practical advice</span></li></ol>
 </div>
 <div><h4>Lab: an equation of state with a foundation model</h4>
-<ol class="lab"><li>Create the environment: <code>pip install mace-torch ase phonopy</code> (Python 3.11+).</li><li>Load MACE-MP-0 as an ASE calculator and compute E(a) for fcc Cu at 13 lattice constants within ±6% of 3.615 Å.</li><li>Fit Birch–Murnaghan with <code>ase.eos.EquationOfState</code>; report a<sub>0</sub> and B.</li><li>Repeat for one material from your own research, and for a second model (MACE-MPA-0 or CHGNet).</li></ol>
+<ol class="lab"><li>Create the environment: <code>pip install "torch&lt;2.16" mace-torch ase phonopy</code> (Python 3.11+). The limit is there because mace-torch 0.3.17 does not load with PyTorch 2.16.</li><li>Load MACE-MP-0 as an ASE calculator and compute E(a) for fcc Cu at 13 lattice constants within ±6% of 3.615 Å.</li><li>Fit Birch–Murnaghan with <code>ase.eos.EquationOfState</code>; report a<sub>0</sub> and B.</li><li>Repeat for one material from your own research, and for a second model (MACE-MPA-0 or CHGNet).</li></ol>
 <pre><code>from ase.build import bulk
 from ase.eos import EquationOfState
 from ase.units import kJ
@@ -1258,10 +1258,12 @@ hv = hv + mv * sigmoid(ms @ Wg)[:, :, None]</pre>
 <ol class="refs"><li><a href="https://doi.org/10.1063/5.0160326" target="_blank" rel="noopener">Tokita &amp; Behler, "How to train a neural network potential", <i>J. Chem. Phys.</i> 159, 121501 (2023)</a> <span class="why">— step-by-step tutorial on data, training and validation</span></li><li><a href="https://arxiv.org/abs/2206.07697" target="_blank" rel="noopener">Batatia et al., "MACE: higher order equivariant message passing neural networks for fast and accurate force fields", NeurIPS (2022)</a> <span class="why">— the MACE paper, including its training protocol</span></li><li><a href="https://doi.org/10.1021/acs.jpcc.4c00028" target="_blank" rel="noopener">Maxson et al., "Enhancing the quality and reliability of machine learning interatomic potentials through better reporting practices", <i>J. Phys. Chem. C</i> 128, 6524 (2024)</a> <span class="why">— a checklist of what to report</span></li></ol>
 </div>
 <div><h4>Lab: train MACE from scratch</h4>
-<ol class="lab"><li>Split your Day 2 data by configuration type; hold out one whole type as an out-of-distribution test.</li><li>Train a small MACE (128 channels, l<sub>max</sub> 1, 2 layers, r<sub>c</sub> 5 Å) for 100–200 epochs.</li><li>Plot energy and force parity coloured by configuration type; report errors per type.</li><li>Repeat with 10% and 30% of the data and plot the learning curve.</li></ol>
+<ol class="lab"><li>Split your Day 2 data by configuration type; hold out one whole type as an out-of-distribution test.</li><li>Train a small MACE (128 channels, l<sub>max</sub> 1, 2 layers, r<sub>c</sub> 5 Å) for 100–200 epochs. Include the stress labels: forces barely notice a change of volume.</li><li>Plot energy and force parity coloured by configuration type; report errors per type.</li><li>Repeat with 10% and 30% of the data and plot the learning curve.</li></ol>
 <pre><code>mace_run_train --name=mysys --train_file=train.xyz --valid_fraction=0.1 \
   --test_file=test.xyz --E0s=average --model=MACE --r_max=5.0 \
   --num_channels=128 --max_L=1 --energy_key=REF_energy --forces_key=REF_forces \
+  --stress_key=REF_stress --compute_stress=True --loss=stress \
+  --energy_weight=10 --forces_weight=100 --stress_weight=100 \
   --batch_size=8 --max_num_epochs=200 --swa --device=cuda</code></pre></div>
 </div>
 <div class="sect">
@@ -1574,8 +1576,10 @@ print(1 + chi.trace() / 3)   # dielectric constant</code></pre>
 <pre><code># full fine-tuning
 mace_run_train --name=ft_full --foundation_model=small \
   --multiheads_finetuning=False --train_file=train.xyz \
-  --valid_fraction=0.1 --test_file=test.xyz --E0s=average \
-  --max_num_epochs=50 --device=cuda
+  --foundation_model_elements=True \
+  --valid_fraction=0.1 --test_file=test.xyz --E0s=estimated \
+  --lr=0.001 --max_num_epochs=50 --device=cuda
+# foundation_model_elements keeps all 89 elements, not only yours
 # the other variants change one option
 --multiheads_finetuning=True     # replay (default for MP models)
 --freeze=5                       # products and readouts

@@ -47,6 +47,7 @@ GitHub Pages serves `docs/` from the `main` branch, so pushing to `main` updates
 | Cover picture (homepage, link previews, title slide) | `build/cover.py` draws `build/cover/` from the water snapshot in `compute/cover_water.json`; run it only when the picture changes |
 | Moving homepage cover | `build/cover-motion.js` draws it in the browser over the still cover, with a pause button; its water comes from `compute/cover_motion.py` (`compute/cover_motion.json`). The still picture shows for visitors who ask for less motion, and on the title slide and link previews |
 | Header pictures (weeks, days, guides, bonus; website and slides) | `build/pictures.py` draws `build/pictures/`, one per page, named by course id (`d4`, `w2`, `ls`, `b1`); descriptions for screen readers are in `ALT` there; run it only when a picture changes |
+| Colab notebooks for the labs | `build/nb/`, one plain-text file per notebook; `build/notebooks.py` turns them into `notebooks/`. Shared helpers are in `labs/lab_tools.py`. The links open the copies on `main`, so new notebooks work only after they are merged. `PIN` holds PyTorch below 2.16, because mace-torch 0.3.17 does not load with it; remove it when a newer mace-torch is out |
 | Physics checks used in Day 9 and the guide | `labs/physics_checks.py`; Table 9.1 comes from `compute/broken_models.py` |
 | Coverage figure RC.2 | `compute/gcmc.py` writes `compute/gcmc.json`, read by `build/build.py` |
 | Appendices A–G | `build/appx.html` |
