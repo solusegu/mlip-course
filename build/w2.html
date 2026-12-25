@@ -28,10 +28,12 @@ arXiv:2206.07697 | Batatia et al., "MACE: higher order equivariant message passi
 -->
 </div>
 <div><h4>Lab: train MACE from scratch</h4>
-<ol class="lab"><li>Split your Day 2 data by configuration type; hold out one whole type as an out-of-distribution test.</li><li>Train a small MACE (128 channels, l<sub>max</sub> 1, 2 layers, r<sub>c</sub> 5 Å) for 100–200 epochs.</li><li>Plot energy and force parity coloured by configuration type; report errors per type.</li><li>Repeat with 10% and 30% of the data and plot the learning curve.</li></ol>
+<ol class="lab"><li>Split your Day 2 data by configuration type; hold out one whole type as an out-of-distribution test.</li><li>Train a small MACE (128 channels, l<sub>max</sub> 1, 2 layers, r<sub>c</sub> 5 Å) for 100–200 epochs. Include the stress labels: forces barely notice a change of volume.</li><li>Plot energy and force parity coloured by configuration type; report errors per type.</li><li>Repeat with 10% and 30% of the data and plot the learning curve.</li></ol>
 <pre><code>mace_run_train --name=mysys --train_file=train.xyz --valid_fraction=0.1 \
   --test_file=test.xyz --E0s=average --model=MACE --r_max=5.0 \
   --num_channels=128 --max_L=1 --energy_key=REF_energy --forces_key=REF_forces \
+  --stress_key=REF_stress --compute_stress=True --loss=stress \
+  --energy_weight=10 --forces_weight=100 --stress_weight=100 \
   --batch_size=8 --max_num_epochs=200 --swa --device=cuda</code></pre></div>
 </div>
 <div class="sect">

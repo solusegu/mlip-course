@@ -33,6 +33,7 @@ Python 3.11+, PyTorch, `ase`, `mace-torch`, `nequip`, `fairchem-core` and `phono
 
 | Folder | What is in it |
 |---|---|
+| [`notebooks/`](notebooks) | Ready-made Google Colab notebooks for the labs |
 | [`labs/`](labs) | Python code used in the labs, including nine physics checks that work with any MLIP and need no DFT |
 | [`compute/`](compute) | Scripts and results behind the computed figures and tables |
 | [`research/`](research) | Notes and evidence behind the "Models in use and why" tables |

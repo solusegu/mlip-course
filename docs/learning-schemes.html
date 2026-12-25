@@ -95,12 +95,15 @@
 <li><b>Throughout:</b> use a committee or a Gaussian process to choose new data (Day 8) and to report error bars (Day 9).</li></ol>
 </div>
 <div><h4 id="lab">Lab: fine-tune five ways</h4>
+<p class="colab"><a href="https://colab.research.google.com/github/solusegu/mlip-course/blob/main/notebooks/guide-fine-tuning.ipynb" target="_blank" rel="noopener">Open in Colab</a><span class="note">A ready-made notebook that runs in your browser, with short settings.</span></p>
 <ol class="lab"><li>For practice without DFT, let MACE-MPA-0 play the reference and MACE-MP-0 small the foundation model. Label 200 rattled and strained cells of a system you know (for example Si or LiF) with MPA-0; keep 50 for testing.</li><li>Train five variants: full, multihead replay, <code>--freeze=5</code>, <code>--freeze=6</code> and LoRA at rank 8.</li><li>For each, record the force RMSE on your test cells, on 500 held-out MPtrj structures (forgetting), on one observable such as the Si Γ phonon, and whether 20 ps of MD at high temperature stays stable.</li><li>Plot accuracy against trained parameters (Figure LS.2). Then train a small model on the difference between the reference and MP-0 and compare it as a Δ-model.</li></ol>
 <pre><code># full fine-tuning
 mace_run_train --name=ft_full --foundation_model=small \
   --multiheads_finetuning=False --train_file=train.xyz \
-  --valid_fraction=0.1 --test_file=test.xyz --E0s=average \
-  --max_num_epochs=50 --device=cuda
+  --foundation_model_elements=True \
+  --valid_fraction=0.1 --test_file=test.xyz --E0s=estimated \
+  --lr=0.001 --max_num_epochs=50 --device=cuda
+# foundation_model_elements keeps all 89 elements, not only yours
 # the other variants change one option
 --multiheads_finetuning=True     # replay (default for MP models)
 --freeze=5                       # products and readouts
