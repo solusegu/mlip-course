@@ -394,7 +394,8 @@ body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans
 .sitebar{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line);padding-left:max(clamp(16px,3vw,32px),calc((100% - 1280px) / 2 + 24px));padding-right:max(clamp(16px,3vw,32px),calc((100% - 1280px) / 2 + 24px))}
 .sitebar .in{display:flex;align-items:center;gap:20px;min-height:56px}
 .sitebar .brand{flex:none;font-weight:700;font-size:17px;color:var(--ink);text-decoration:none;white-space:nowrap;margin-right:auto;display:flex;align-items:center;gap:9px}
-.sitebar .brand i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--k);color:var(--bg);font-style:normal;font-size:13px}
+.sitebar .brand svg{display:block;flex:none;width:28px;height:28px}
+.brand .lt{fill:var(--k)}.brand .ll{stroke:light-dark(#8FD6CC,#23786E)}.brand .ln{fill:light-dark(#fff,#0A1F1D)}.brand .lc{fill:light-dark(#FFC45C,#A8380A)}
 .sitebar .links{display:flex;gap:4px 20px;overflow-x:auto;scrollbar-width:none}
 .sitebar .links::-webkit-scrollbar{display:none}
 .sitebar .links a{flex:none;font-size:14.5px;color:var(--soft);text-decoration:none;white-space:nowrap;padding:16px 0 14px;border-bottom:2px solid transparent;transition:color .15s,border-color .15s}

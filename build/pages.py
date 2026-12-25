@@ -44,7 +44,8 @@ body{background:var(--page);font-family:'Plus Jakarta Sans',Inter,system-ui,sans
 .sitebar{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line);padding-left:max(clamp(16px,3vw,32px),calc((100% - 1280px) / 2 + 24px));padding-right:max(clamp(16px,3vw,32px),calc((100% - 1280px) / 2 + 24px))}
 .sitebar .in{display:flex;align-items:center;gap:20px;min-height:56px}
 .sitebar .brand{flex:none;font-weight:700;font-size:17px;color:var(--ink);text-decoration:none;white-space:nowrap;margin-right:auto;display:flex;align-items:center;gap:9px}
-.sitebar .brand i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--k);color:var(--bg);font-style:normal;font-size:13px}
+.sitebar .brand svg{display:block;flex:none;width:28px;height:28px}
+.brand .lt{fill:var(--k)}.brand .ll{stroke:light-dark(#8FD6CC,#23786E)}.brand .ln{fill:light-dark(#fff,#0A1F1D)}.brand .lc{fill:light-dark(#FFC45C,#A8380A)}
 .sitebar .links{display:flex;gap:4px 20px;overflow-x:auto;scrollbar-width:none}
 .sitebar .links::-webkit-scrollbar{display:none}
 .sitebar .links a{flex:none;font-size:14.5px;color:var(--soft);text-decoration:none;white-space:nowrap;padding:16px 0 14px;border-bottom:2px solid transparent;transition:color .15s,border-color .15s}
@@ -231,9 +232,18 @@ SOCIAL = (f'<meta property="og:type" content="website">\n<meta property="og:site
           '<meta property="og:image" content="https://solusegu.github.io/mlip-course/assets/cover-social.png">\n'
           '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
           f'<meta property="og:image:alt" content="{COVER_ALT}">\n<meta name="twitter:card" content="summary_large_image">')
+# The logo (an atom receiving messages from its neighbours). build/icons/favicon.svg is the only source: build/icons.js makes the PNGs
+# from it, and logo() puts it in the site bar with colours that follow light and dark mode.
+def logo(C):
+    s = open(f'{C}/build/icons/favicon.svg').read().strip().replace('<svg ', '<svg aria-hidden="true" ', 1)
+    for old, new in (('fill="#0F6B63"', 'class="lt"'), ('stroke="#8FD6CC"', 'class="ll"'), ('fill="#fff"', 'class="ln"'), ('fill="#FFC45C"', 'class="lc"')):
+        assert s.count(old) == 1, old
+        s = s.replace(old, new)
+    return s
+# Raise ?v= when the logo changes, or browsers keep showing the old tab icon.
 ICONS = ('favicon.svg', 'favicon-32.png', 'apple-touch-icon.png')
-ICON_LINKS = ('<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">\n<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">\n'
-              '<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">')
+ICON_LINKS = ('<link rel="icon" href="assets/favicon-32.png?v=2" sizes="32x32" type="image/png">\n<link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">\n'
+              '<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2">')
 BONUS = 5                      # the section after week 4: optional, with its own progress bar
 
 
@@ -294,6 +304,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
     open(f'{out}/assets/progress.js', 'w').write(PROGRESS_JS)
     fonts += '\n<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">'
 
+    LOGO = logo(C)
     for f in ICONS: shutil.copy(f'{C}/build/icons/{f}', f'{out}/assets/{f}')
     for f in ('cover.svg', 'cover-social.png'): shutil.copy(f'{C}/build/cover/{f}', f'{out}/assets/{f}')
     open(f'{out}/assets/cover-motion.js', 'w').write('window.COVER_WATER = ' + open(f'{C}/compute/cover_motion.json').read() + ';\n' + open(f'{C}/build/cover-motion.js').read())
@@ -318,7 +329,7 @@ def build(C, shell, mp, weeks, appx, mods, fill, data_js, figjs, nref):
                f'<meta property="og:title" content="{title}">\n<meta property="og:description" content="{desc}">\n'
                f'<meta property="og:url" content="https://solusegu.github.io/mlip-course/{"" if fname == "index.html" else fname}">\n{SOCIAL}\n'
                f'{ICON_LINKS}\n<link rel="stylesheet" href="assets/course.css">\n</head>\n<body>\n'
-               f'<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html"><i aria-hidden="true">M</i>MLIP Course</a>'
+               f'<nav class="sitebar" aria-label="Site"><div class="in"><a class="brand" href="index.html">{LOGO}MLIP Course</a>'
                f'<div class="links">{links}</div></div></nav>\n<main>\n{body}\n</main>\n'
                '<footer class="foot"><div class="mwrap"><p>Machine-learned interatomic potentials: a four-week course · '
                '<a href="materials.html">Materials</a> · <a href="MLIP-course.pptx">Slides (PowerPoint)</a> · '

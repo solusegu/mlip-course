@@ -26,6 +26,8 @@ To re-check every reference against Crossref and arXiv (needs network):
 python3 build/checkrefs.py
 ```
 
+The logo is `build/icons/favicon.svg`. After changing it, run `node build/icons.js` to remake the two PNG icons.
+
 Redrawing the pictures (`build/cover.py`, `build/pictures.py`) or the cover's water (`compute/cover_motion.py`) also needs numpy, scipy, ase, rdkit and contourpy.
 
 ## Publish
